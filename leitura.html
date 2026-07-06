@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitura do Ítalo</title>
+<link rel="icon" href="data:,">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --card2:#22262f; --text:#eef1f5; --muted:#9aa3b2;
+    --accent:#4ade80; --accent2:#38bdf8; --warn:#fbbf24; --danger:#f87171; --border:#2b2f3a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); padding-bottom:70px;}
+  header{padding:18px 16px 10px; position:sticky; top:0; background:var(--bg); z-index:10; border-bottom:1px solid var(--border);}
+  header h1{margin:0; font-size:20px;}
+  header .date{color:var(--muted); font-size:13px; margin-top:2px;}
+  main{padding:14px;}
+  .tab{display:none;}
+  .tab.active{display:block; animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)}}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px;}
+  .card h2{margin:0 0 10px; font-size:15px; color:var(--accent2); display:flex; align-items:center; gap:6px;}
+  .card h3{margin:14px 0 8px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+
+  .progress{height:14px; background:var(--card2); border-radius:8px; overflow:hidden; border:1px solid var(--border);}
+  .progress > div{height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s;}
+  .progress-label{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px;}
+
+  .btn-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  button{font:inherit; cursor:pointer;}
+  .chip{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:20px; padding:8px 14px; font-size:14px;}
+  .chip:active{transform:scale(.96);}
+  .chip.primary{background:rgba(74,222,128,.15); border-color:var(--accent); color:var(--accent);}
+  .chip.danger{background:rgba(248,113,113,.12); border-color:var(--danger); color:var(--danger);}
+  .chip.edit{padding:4px 10px; font-size:12px; border-radius:8px;}
+
+  select, input[type=text], input[type=number]{
+    background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:14px; width:100%;
+  }
+  label{font-size:12px; color:var(--muted); display:block; margin-bottom:4px;}
+  .row{display:flex; gap:8px;}
+  .row > *{flex:1;}
+
+  .leitura-hoje{font-size:18px; font-weight:700; margin-bottom:4px;}
+
+  nav.bottom{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:6px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  nav.bottom button{flex:1; background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; font-size:11px;}
+  nav.bottom button.active{color:var(--accent);}
+  nav.bottom .icon{font-size:20px;}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center;}
+  .stat .v{font-size:20px; font-weight:700; color:var(--accent);}
+  .stat .l{font-size:11px; color:var(--muted); margin-top:2px;}
+  canvas{max-width:100%;}
+  .muted{color:var(--muted); font-size:12px;}
+  .livro-item{border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; background:var(--card2); font-size:13px;}
+  .livro-item.done{border-color:var(--accent); color:var(--accent);}
+  .livro-item.current{border-color:var(--accent2); color:var(--accent2);}
+  .reco{background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.3); border-radius:10px; padding:10px; font-size:13px; margin-bottom:8px;}
+  textarea{width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px; font-size:13px; min-height:60px; font-family:inherit;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📖 Leitura do Ítalo</h1>
+  <div class="date" id="todayLabel"></div>
+</header>
+
+<main>
+
+  <!-- TAB: HOJE -->
+  <section class="tab active" id="tab-hoje">
+
+    <div id="hojeLivros"></div>
+
+    <div class="card">
+      <button class="chip primary" onclick="adicionarLivro()">➕ Adicionar livro</button>
+    </div>
+
+  </section>
+
+  <!-- TAB: PROGRESSO -->
+  <section class="tab" id="tab-progresso">
+
+    <div class="card">
+      <h2>📊 Resumo</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="v" id="statStreak">0</div><div class="l">dias seguidos lendo algo</div></div>
+        <div class="stat"><div class="v" id="statBiblia">0%</div><div class="l">ciclo bíblico concluído</div></div>
+        <div class="stat"><div class="v" id="statLivro3">0</div><div class="l">páginas lidas (outros livros)</div></div>
+        <div class="stat"><div class="v" id="statLivrosAtivos">0</div><div class="l">livros em andamento</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Progresso por livro</h2>
+      <div id="progressoLivros"></div>
+    </div>
+
+    <div class="card">
+      <h2>⏱️ Minutos de leitura — últimos 7 dias</h2>
+      <canvas id="chartMin" height="180"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>📚 Livros concluídos</h2>
+      <div id="livrosConcluidosList"></div>
+    </div>
+
+  </section>
+
+  <!-- TAB: PLANOS -->
+  <section class="tab" id="tab-planos">
+
+    <div class="card">
+      <h2>🎯 Metas diárias</h2>
+      <div class="row">
+        <div>
+          <label>Capítulos da Bíblia/dia</label>
+          <input type="number" id="metaBibliaInput" min="1" oninput="setMeta('metaBibliaCaps', this.value)">
+        </div>
+        <div>
+          <label>Lições estoicas/dia</label>
+          <input type="number" id="metaEstoicoInput" min="1" oninput="setMeta('metaEstoicoDias', this.value)">
+        </div>
+      </div>
+      <p class="muted" style="margin-top:8px;">Se um dia ler mais que a meta, o app já avança a posição de acordo. Se ler menos (ou nada), fica registrado e dá pra compensar depois.</p>
+    </div>
+
+    <div class="card">
+      <h2>✝️ Ordem da leitura bíblica (ciclo 1)</h2>
+      <div id="bibliaOrdemLista"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏛️ Lições estoicas</h2>
+      <p class="muted">Livro de 366 lições diárias curtas — uma por dia, em ordem sequencial. Registre quantas leu hoje na aba Hoje.</p>
+    </div>
+
+    <div class="card">
+      <h2>📚 Outros livros</h2>
+      <p class="muted" style="margin-bottom:8px;">Configure o total de páginas/capítulos de cada livro adicionado na aba Hoje. Esses dados ficam só no seu celular (localStorage).</p>
+      <div id="outrosLivrosList"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<nav class="bottom">
+  <button class="active" data-tab="hoje" onclick="switchTab('hoje')"><span class="icon">📖</span>Hoje</button>
+  <button data-tab="progresso" onclick="switchTab('progresso')"><span class="icon">📊</span>Progresso</button>
+  <button data-tab="planos" onclick="switchTab('planos')"><span class="icon">🗂️</span>Planos</button>
+</nav>
+
+<script>
+/* ====================== PLANO (referência fixa) ====================== */
+const BIBLIA_LIVROS = [
+  { nome:'João', caps:21 },
+  { nome:'Gênesis', caps:50 },
+  { nome:'Marcos', caps:16 },
+  { nome:'Provérbios', caps:31 },
+  { nome:'Atos', caps:28 },
+  { nome:'Êxodo', caps:40 },
+  { nome:'Salmos', caps:150 },
+  { nome:'Lucas', caps:24 },
+  { nome:'Romanos', caps:16 },
+  { nome:'Tiago', caps:5 }
+];
+function buildBibliaSeq(){
+  const seq=[];
+  BIBLIA_LIVROS.forEach(l=>{ for(let c=1;c<=l.caps;c++) seq.push({ livro:l.nome, cap:c }); });
+  return seq;
+}
+const BIBLIA_SEQ = buildBibliaSeq();
+const ESTOICO_TOTAL_DIAS = 366;
+
+/* ====================== DADOS (localStorage) ====================== */
+const STORE_KEY = 'leitura_italo_v1';
+let DATA = loadData();
+
+function defaultData(){
+  return {
+    livros: [
+      { id:'biblia', tipo:'biblia', nome:'Leitura bíblica', ativo:true },
+      { id:'estoico', tipo:'estoico', nome:'Lições estoicas', ativo:true }
+    ],
+    progresso: { bibliaIndex:0, estoicoDia:1 },
+    settings: { metaBibliaCaps:1, metaEstoicoDias:1 },
+    logs: {},
+    activeTimers: {},
+    livrosConcluidos: []
+  };
+}
+
+function migrateData(d){
+  if(!d.livros){
+    d.livros = [
+      { id:'biblia', tipo:'biblia', nome:'Leitura bíblica', ativo:true },
+      { id:'estoico', tipo:'estoico', nome:'Lições estoicas', ativo:true }
+    ];
+    if(d.settings && d.settings.livro3Titulo){
+      d.livros.push({
+        id:'livro3', tipo:'generico', nome:d.settings.livro3Titulo, ativo:true,
+        totalPaginas: d.settings.livro3TotalPaginas || null,
+        totalCapitulos: d.settings.livro3TotalCapitulos || null,
+        paginasLidas: (d.progresso && d.progresso.livro3Paginas) || 0,
+        capsLidas: (d.progresso && d.progresso.livro3Caps) || 0
+      });
+    }
+  }
+  if(!d.settings) d.settings = {};
+  if(d.settings.metaBibliaCaps==null) d.settings.metaBibliaCaps = 1;
+  if(d.settings.metaEstoicoDias==null) d.settings.metaEstoicoDias = 1;
+  if(!d.progresso) d.progresso = { bibliaIndex:0, estoicoDia:1 };
+  if(!d.logs) d.logs = {};
+  if(!d.activeTimers) d.activeTimers = {};
+  if(!d.livrosConcluidos) d.livrosConcluidos = [];
+  d.livros.forEach(l=>{
+    if(l.ativo==null) l.ativo = true;
+    if(l.tipo==='generico'){
+      if(l.paginasLidas==null) l.paginasLidas = 0;
+      if(l.capsLidas==null) l.capsLidas = 0;
+      if(l.totalPaginas===undefined) l.totalPaginas = null;
+      if(l.totalCapitulos===undefined) l.totalCapitulos = null;
+    }
+  });
+}
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      migrateData(d);
+      return d;
+    }
+  }catch(e){}
+  return defaultData();
+}
+function saveData(){ localStorage.setItem(STORE_KEY, JSON.stringify(DATA)); }
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function yesterdayKey(){
+  const d = new Date();
+  d.setDate(d.getDate()-1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function getLog(dateKey){
+  dateKey = dateKey || todayKey();
+  if(!DATA.logs[dateKey]) DATA.logs[dateKey] = {};
+  const log = DATA.logs[dateKey];
+  DATA.livros.forEach(l=>{
+    if(!log[l.id]) log[l.id] = { caps:0, min:0, nota:'', paginas:0 };
+    if(log[l.id].paginas===undefined) log[l.id].paginas = 0;
+    if(log[l.id].caps===undefined) log[l.id].caps = 0;
+  });
+  return log;
+}
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ====================== NAV ====================== */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelector('nav.bottom button[data-tab="'+name+'"]').classList.add('active');
+  if(name==='progresso') renderProgresso();
+  if(name==='planos') renderPlanos();
+}
+
+/* ====================== CRONÔMETRO ====================== */
+function toggleTimer(id){
+  const log = getLog();
+  if(DATA.activeTimers[id]){
+    const elapsedMin = Math.max(1, Math.round((Date.now() - DATA.activeTimers[id])/60000));
+    log[id].min = (log[id].min||0) + elapsedMin;
+    DATA.activeTimers[id] = null;
+  } else {
+    DATA.activeTimers[id] = Date.now();
+  }
+  saveData();
+  document.getElementById(id+'-min').value = log[id].min || '';
+  updateTimerDisplays();
+}
+function updateTimerDisplays(){
+  DATA.livros.filter(l=>l.ativo).forEach(l=>{
+    const btn = document.getElementById(l.id+'-timerbtn');
+    const el = document.getElementById(l.id+'-timer');
+    if(!btn || !el) return;
+    if(DATA.activeTimers[l.id]){
+      const mins = Math.floor((Date.now()-DATA.activeTimers[l.id])/60000);
+      btn.textContent = '⏹️ Finalizar leitura';
+      btn.classList.remove('primary'); btn.classList.add('danger');
+      el.textContent = `⏱️ Lendo há ${mins} min`;
+    } else {
+      btn.textContent = '▶️ Iniciar leitura';
+      btn.classList.remove('danger'); btn.classList.add('primary');
+      el.textContent = '';
+    }
+  });
+}
+setInterval(updateTimerDisplays, 30000);
+
+/* ====================== HOJE ====================== */
+function notaOntemHtml(id){
+  const ontem = DATA.logs[yesterdayKey()];
+  if(ontem && ontem[id] && ontem[id].nota){
+    return `<div class="reco">📝 Ontem você escreveu: ${escapeHtml(ontem[id].nota)}</div>`;
+  }
+  return '';
+}
+
+function renderLivroCardHoje(l, log){
+  const llog = log[l.id] || { caps:0, min:0, nota:'', paginas:0 };
+  const nota = notaOntemHtml(l.id);
+  const notaTextarea = `<label>Resumo/anotação de hoje (opcional)</label>
+      <textarea oninput="setNota('${l.id}', this.value)" placeholder="O que você entendeu/achou marcante hoje?">${escapeHtml(llog.nota)}</textarea>`;
+  const timerRow = `<div class="btn-row" style="margin-top:0; margin-bottom:8px; align-items:center;">
+        <button class="chip primary" id="${l.id}-timerbtn" onclick="toggleTimer('${l.id}')"></button>
+        <span class="muted" id="${l.id}-timer"></span>
+      </div>`;
+
+  if(l.tipo==='biblia'){
+    return `<div class="card">
+      <h2>✝️ ${escapeHtml(l.nome)}</h2>
+      <div class="leitura-hoje" id="${l.id}-hoje"></div>
+      <div class="muted" id="${l.id}-progresso" style="margin-bottom:8px;"></div>
+      <div class="muted" id="${l.id}-meta" style="margin-bottom:8px;"></div>
+      ${timerRow}
+      <div class="row">
+        <div>
+          <label>Capítulos lidos hoje</label>
+          <input type="number" id="${l.id}-caps" min="0" value="${llog.caps||0}" oninput="setCapsLidos('${l.id}', this.value)">
+        </div>
+        <div>
+          <label>Minutos</label>
+          <input type="number" id="${l.id}-min" min="0" value="${llog.min||''}" oninput="setMin('${l.id}', this.value)">
+        </div>
+      </div>
+      ${nota}
+      ${notaTextarea}
+    </div>`;
+  }
+
+  if(l.tipo==='estoico'){
+    return `<div class="card">
+      <h2>🏛️ ${escapeHtml(l.nome)} <button class="chip edit" onclick="renomearLivro('${l.id}')">✏️</button></h2>
+      <div class="leitura-hoje" id="${l.id}-hoje"></div>
+      <div class="muted" id="${l.id}-progresso" style="margin-bottom:8px;"></div>
+      <div class="muted" id="${l.id}-meta" style="margin-bottom:8px;"></div>
+      ${timerRow}
+      <div class="row">
+        <div>
+          <label>Dias/lições lidas hoje</label>
+          <input type="number" id="${l.id}-caps" min="0" value="${llog.caps||0}" oninput="setCapsLidos('${l.id}', this.value)">
+        </div>
+        <div>
+          <label>Minutos</label>
+          <input type="number" id="${l.id}-min" min="0" value="${llog.min||''}" oninput="setMin('${l.id}', this.value)">
+        </div>
+      </div>
+      ${nota}
+      ${notaTextarea}
+    </div>`;
+  }
+
+  // genérico
+  const barDisplay = l.totalPaginas ? 'block' : 'none';
+  return `<div class="card">
+    <h2>📘 ${escapeHtml(l.nome)} <button class="chip edit" onclick="renomearLivro('${l.id}')">✏️</button></h2>
+    <div class="muted" id="${l.id}-progresso" style="margin-bottom:4px;"></div>
+    <div class="progress" id="${l.id}-bar" style="display:${barDisplay}; margin-bottom:8px;"><div id="${l.id}-fill" style="width:0%;"></div></div>
+    <div class="muted" id="${l.id}-capsprogresso" style="margin-bottom:8px;"></div>
+    ${timerRow}
+    <div class="row">
+      <input type="number" placeholder="Páginas lidas hoje" min="0" value="${llog.paginas||''}" oninput="setPaginas('${l.id}', this.value)">
+      <input type="number" placeholder="Capítulos lidos hoje" min="0" value="${llog.caps||''}" oninput="setCapsLidos('${l.id}', this.value)">
+      <input type="number" id="${l.id}-min" placeholder="Minutos" min="0" value="${llog.min||''}" oninput="setMin('${l.id}', this.value)">
+    </div>
+    ${nota}
+    ${notaTextarea}
+    <div class="btn-row">
+      <button class="chip" onclick="pausarLivro('${l.id}')">⏸️ Pausar</button>
+      <button class="chip danger" onclick="concluirLivro('${l.id}')">✅ Concluir</button>
+    </div>
+  </div>`;
+}
+
+function renderHoje(){
+  const log = getLog();
+  const ativos = DATA.livros.filter(l=>l.ativo);
+  document.getElementById('hojeLivros').innerHTML = ativos.map(l=>renderLivroCardHoje(l, log)).join('');
+  ativos.forEach(l=>updateLivroDisplay(l.id));
+  updateTimerDisplays();
+}
+
+function updateLivroDisplay(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  const log = getLog();
+  const llog = log[id];
+
+  if(l.tipo==='biblia'){
+    const startIdx = Math.max(0, DATA.progresso.bibliaIndex - llog.caps);
+    const hojeEl = document.getElementById(id+'-hoje');
+    if(startIdx >= BIBLIA_SEQ.length){
+      hojeEl.textContent = 'Ciclo concluído! 🎉';
+    } else {
+      const de = BIBLIA_SEQ[startIdx];
+      const ateIdx = Math.min(DATA.progresso.bibliaIndex-1, BIBLIA_SEQ.length-1);
+      const ate = BIBLIA_SEQ[Math.max(startIdx, ateIdx)];
+      if(llog.caps>0 && (ate.livro!==de.livro || ate.cap!==de.cap)){
+        hojeEl.textContent = `Hoje: ${de.livro} ${de.cap} até ${ate.livro} ${ate.cap}`;
+      } else {
+        hojeEl.textContent = `Hoje: ${de.livro} ${de.cap}`;
+      }
+    }
+    document.getElementById(id+'-progresso').textContent = `${DATA.progresso.bibliaIndex} de ${BIBLIA_SEQ.length} capítulos (${Math.round(DATA.progresso.bibliaIndex/BIBLIA_SEQ.length*100)}%)`;
+    const metaBiblia = DATA.settings.metaBibliaCaps;
+    document.getElementById(id+'-meta').textContent = llog.caps >= metaBiblia
+      ? `✅ Meta do dia cumprida (meta: ${metaBiblia}/dia)`
+      : `Meta do dia: ${metaBiblia} capítulo(s) — faltam ${metaBiblia - llog.caps}`;
+    return;
+  }
+
+  if(l.tipo==='estoico'){
+    const estStart = Math.max(1, DATA.progresso.estoicoDia - llog.caps);
+    const estEnd = Math.max(estStart, DATA.progresso.estoicoDia - 1);
+    const hojeEl = document.getElementById(id+'-hoje');
+    if(estStart > ESTOICO_TOTAL_DIAS){
+      hojeEl.textContent = 'Livro concluído! 🎉';
+    } else if(llog.caps>0 && estEnd>estStart){
+      hojeEl.textContent = `Hoje: dias ${estStart} a ${estEnd} de ${ESTOICO_TOTAL_DIAS}`;
+    } else {
+      hojeEl.textContent = `Hoje: dia ${estStart} de ${ESTOICO_TOTAL_DIAS}`;
+    }
+    document.getElementById(id+'-progresso').textContent = `${DATA.progresso.estoicoDia - 1} de ${ESTOICO_TOTAL_DIAS} dias concluídos`;
+    const metaEstoico = DATA.settings.metaEstoicoDias;
+    document.getElementById(id+'-meta').textContent = llog.caps >= metaEstoico
+      ? `✅ Meta do dia cumprida (meta: ${metaEstoico}/dia)`
+      : `Meta do dia: ${metaEstoico} lição(ões) — faltam ${metaEstoico - llog.caps}`;
+    return;
+  }
+
+  // genérico
+  const totalPag = l.totalPaginas;
+  const totalCaps = l.totalCapitulos;
+  const lidoPag = l.paginasLidas||0;
+  const lidoCaps = l.capsLidas||0;
+  const progEl = document.getElementById(id+'-progresso');
+  const barEl = document.getElementById(id+'-bar');
+  const fillEl = document.getElementById(id+'-fill');
+  const capsEl = document.getElementById(id+'-capsprogresso');
+  if(totalPag){
+    const pct = Math.min(100, Math.round(lidoPag/totalPag*100));
+    barEl.style.display = 'block';
+    fillEl.style.width = pct+'%';
+    progEl.textContent = `${lidoPag} de ${totalPag} páginas (${pct}%)`;
+  } else {
+    barEl.style.display = 'none';
+    progEl.textContent = `Total lido até agora: ${lidoPag} páginas`;
+  }
+  if(totalCaps){
+    const pctCaps = Math.min(100, Math.round(lidoCaps/totalCaps*100));
+    capsEl.textContent = `${lidoCaps} de ${totalCaps} capítulos (${pctCaps}%)`;
+  } else {
+    capsEl.textContent = '';
+  }
+}
+
+function setMin(id, val){
+  const log = getLog();
+  log[id].min = val ? parseInt(val) : 0;
+  saveData();
+}
+
+function setNota(id, val){
+  const log = getLog();
+  log[id].nota = val;
+  saveData();
+}
+
+function setCapsLidos(id, val){
+  const log = getLog();
+  const novo = Math.max(0, val ? parseInt(val) : 0);
+  const delta = novo - (log[id].caps||0);
+  log[id].caps = novo;
+  const l = DATA.livros.find(x=>x.id===id);
+  if(l.tipo==='biblia'){
+    DATA.progresso.bibliaIndex = Math.max(0, Math.min(BIBLIA_SEQ.length, DATA.progresso.bibliaIndex + delta));
+  } else if(l.tipo==='estoico'){
+    DATA.progresso.estoicoDia = Math.max(1, Math.min(ESTOICO_TOTAL_DIAS+1, DATA.progresso.estoicoDia + delta));
+  } else {
+    l.capsLidas = Math.max(0, (l.capsLidas||0) + delta);
+  }
+  saveData();
+  updateLivroDisplay(id);
+}
+
+function setPaginas(id, val){
+  const log = getLog();
+  const novo = Math.max(0, val ? parseInt(val) : 0);
+  const delta = novo - (log[id].paginas||0);
+  log[id].paginas = novo;
+  const l = DATA.livros.find(x=>x.id===id);
+  l.paginasLidas = Math.max(0, (l.paginasLidas||0) + delta);
+  saveData();
+  updateLivroDisplay(id);
+}
+
+function setMeta(field, val){
+  DATA.settings[field] = Math.max(1, val ? parseInt(val) : 1);
+  saveData(); renderHoje();
+}
+
+/* ====================== GESTÃO DE LIVROS ====================== */
+function renomearLivro(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  const novo = prompt('Novo nome do livro:', l.nome);
+  if(novo===null) return;
+  const trimmed = novo.trim();
+  if(!trimmed) return;
+  l.nome = trimmed;
+  saveData(); renderHoje(); renderPlanos();
+}
+
+function adicionarLivro(){
+  const nome = prompt('Nome do livro:');
+  if(!nome || !nome.trim()) return;
+  const totalPagStr = prompt('Total de páginas (opcional, deixe vazio se não souber):');
+  const totalCapStr = prompt('Total de capítulos (opcional):');
+  const id = 'g'+Date.now();
+  DATA.livros.push({
+    id, tipo:'generico', nome:nome.trim(), ativo:true,
+    totalPaginas: totalPagStr ? (parseInt(totalPagStr)||null) : null,
+    totalCapitulos: totalCapStr ? (parseInt(totalCapStr)||null) : null,
+    paginasLidas:0, capsLidas:0
+  });
+  saveData(); renderHoje(); renderPlanos();
+}
+
+function pausarLivro(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  l.ativo = false;
+  saveData(); renderHoje(); renderPlanos();
+}
+
+function retomarLivro(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  l.ativo = true;
+  saveData(); renderHoje(); renderPlanos();
+}
+
+function concluirLivro(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l || l.tipo!=='generico') return;
+  if(!confirm(`Marcar "${l.nome}" como concluído?`)) return;
+  DATA.livrosConcluidos.push({ titulo:l.nome, paginas:l.paginasLidas||0, dataConclusao: todayKey() });
+  DATA.livros = DATA.livros.filter(x=>x.id!==id);
+  saveData(); renderHoje(); renderPlanos(); renderLivrosConcluidos();
+}
+
+function removerLivro(id){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  if(!confirm(`Remover "${l.nome}" da lista (sem marcar como concluído)?`)) return;
+  DATA.livros = DATA.livros.filter(x=>x.id!==id);
+  saveData(); renderHoje(); renderPlanos();
+}
+
+function setLivroConfig(id, field, val){
+  const l = DATA.livros.find(x=>x.id===id);
+  if(!l) return;
+  l[field] = val ? parseInt(val) : null;
+  saveData(); renderHoje();
+}
+
+/* ====================== PROGRESSO ====================== */
+let chartMin = null;
+function renderProgressoLivros(){
+  let h='';
+  DATA.livros.filter(l=>l.ativo).forEach(l=>{
+    let pct=null;
+    if(l.tipo==='biblia'){
+      pct = Math.round(DATA.progresso.bibliaIndex/BIBLIA_SEQ.length*100);
+    } else if(l.tipo==='estoico'){
+      pct = Math.round((DATA.progresso.estoicoDia-1)/ESTOICO_TOTAL_DIAS*100);
+    } else if(l.totalPaginas){
+      pct = Math.min(100, Math.round((l.paginasLidas||0)/l.totalPaginas*100));
+    } else if(l.totalCapitulos){
+      pct = Math.min(100, Math.round((l.capsLidas||0)/l.totalCapitulos*100));
+    }
+    h += `<div style="margin-bottom:10px;">
+      <div class="progress-label"><span>${escapeHtml(l.nome)}</span><span>${pct!=null ? pct+'%' : 'sem meta definida'}</span></div>
+      <div class="progress"><div style="width:${pct!=null?pct:0}%;"></div></div>
+    </div>`;
+  });
+  document.getElementById('progressoLivros').innerHTML = h || '<p class="muted">Nenhum livro ativo.</p>';
+}
+
+function renderProgresso(){
+  document.getElementById('statBiblia').textContent = Math.round(DATA.progresso.bibliaIndex/BIBLIA_SEQ.length*100)+'%';
+  const totalPaginasLidas = DATA.livros.filter(l=>l.tipo==='generico').reduce((s,l)=>s+(l.paginasLidas||0),0);
+  document.getElementById('statLivro3').textContent = totalPaginasLidas;
+  document.getElementById('statLivrosAtivos').textContent = DATA.livros.filter(l=>l.ativo).length;
+  renderProgressoLivros();
+  renderLivrosConcluidos();
+
+  // streak
+  let streak=0;
+  for(let i=0;i<365;i++){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const log = DATA.logs[key];
+    const leu = log && Object.values(log).some(b=> (b.caps>0) || (b.paginas>0) || (b.min>0));
+    if(leu) streak++;
+    else if(i>0) break;
+    else if(i===0 && !leu) continue;
+  }
+  document.getElementById('statStreak').textContent = streak;
+
+  // chart últimos 7 dias
+  const labels=[], data=[];
+  for(let i=6;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    labels.push(d.toLocaleDateString('pt-BR',{weekday:'short'}));
+    const log = DATA.logs[key];
+    const min = log ? Object.values(log).reduce((s,b)=>s+(b.min||0),0) : 0;
+    data.push(min);
+  }
+  const ctx = document.getElementById('chartMin');
+  if(chartMin) chartMin.destroy();
+  chartMin = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Minutos', data, backgroundColor:'#4ade80' }] },
+    options:{ scales:{ y:{ beginAtZero:true, ticks:{color:'#9aa3b2'} }, x:{ ticks:{color:'#9aa3b2'} } }, plugins:{ legend:{display:false} } }
+  });
+}
+
+/* ====================== PLANOS ====================== */
+function renderPlanos(){
+  document.getElementById('metaBibliaInput').value = DATA.settings.metaBibliaCaps;
+  document.getElementById('metaEstoicoInput').value = DATA.settings.metaEstoicoDias;
+  let h='';
+  const idx = DATA.progresso.bibliaIndex;
+  BIBLIA_LIVROS.forEach(livro=>{
+    h += `<div class="livro-item"><strong>${livro.nome}</strong> — ${livro.caps} capítulos</div>`;
+  });
+  document.getElementById('bibliaOrdemLista').innerHTML = h
+    + `<p class="muted" style="margin-top:8px;">Progresso atual: capítulo ${idx} de ${BIBLIA_SEQ.length} do ciclo.</p>`;
+
+  const generos = DATA.livros.filter(l=>l.tipo==='generico');
+  let g='';
+  if(!generos.length){
+    g = '<p class="muted">Nenhum livro adicional. Use "➕ Adicionar livro" na aba Hoje.</p>';
+  } else {
+    generos.forEach(l=>{
+      g += `<div class="livro-item${l.ativo?' current':''}">
+        <strong>${escapeHtml(l.nome)}</strong> ${l.ativo?'(ativo)':'(pausado)'}
+        <div class="row" style="margin-top:6px;">
+          <div>
+            <label>Total de páginas</label>
+            <input type="number" min="0" value="${l.totalPaginas||''}" placeholder="Ex: 240" oninput="setLivroConfig('${l.id}','totalPaginas',this.value)">
+          </div>
+          <div>
+            <label>Total de capítulos</label>
+            <input type="number" min="0" value="${l.totalCapitulos||''}" placeholder="Ex: 12" oninput="setLivroConfig('${l.id}','totalCapitulos',this.value)">
+          </div>
+        </div>
+        <div class="btn-row">
+          ${l.ativo
+            ? `<button class="chip" onclick="pausarLivro('${l.id}')">⏸️ Pausar</button>`
+            : `<button class="chip primary" onclick="retomarLivro('${l.id}')">▶️ Retomar</button>`}
+          <button class="chip danger" onclick="concluirLivro('${l.id}')">✅ Concluir</button>
+          <button class="chip danger" onclick="removerLivro('${l.id}')">🗑️ Remover</button>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('outrosLivrosList').innerHTML = g;
+}
+
+/* ====================== LIVROS CONCLUÍDOS ====================== */
+function renderLivrosConcluidos(){
+  const el = document.getElementById('livrosConcluidosList');
+  const lista = DATA.livrosConcluidos || [];
+  if(!lista.length){ el.innerHTML = '<p class="muted">Nenhum livro concluído ainda.</p>'; return; }
+  el.innerHTML = lista.map(l=>`<div class="livro-item done"><strong>${escapeHtml(l.titulo)}</strong> — ${l.paginas} páginas · concluído em ${l.dataConclusao.slice(8,10)}/${l.dataConclusao.slice(5,7)}/${l.dataConclusao.slice(0,4)}</div>`).join('');
+}
+
+/* ====================== INIT ====================== */
+document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long' });
+renderHoje();
+</script>
+</body>
+</html>

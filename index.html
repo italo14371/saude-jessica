@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saúde da Jéssica</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-apple-touch.png">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saúde Jéssica">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --card2:#22262f; --text:#eef1f5; --muted:#9aa3b2;
+    --accent:#4ade80; --accent2:#38bdf8; --warn:#fbbf24; --danger:#f87171; --border:#2b2f3a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); padding-bottom:70px;}
+  header{padding:18px 16px 10px; position:sticky; top:0; background:var(--bg); z-index:10; border-bottom:1px solid var(--border);}
+  header h1{margin:0; font-size:20px;}
+  header .date{color:var(--muted); font-size:13px; margin-top:2px;}
+  main{padding:14px;}
+  .tab{display:none;}
+  .tab.active{display:block; animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)}}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; transition:background .3s, border-color .3s;}
+  .card.goal-done{border-color:var(--accent); background:rgba(74,222,128,.08);}
+  .card h2{margin:0 0 10px; font-size:15px; color:var(--accent2); display:flex; align-items:center; gap:6px;}
+  .card details summary{font-size:15px; color:var(--accent2); cursor:pointer; list-style:none;}
+  .card details summary::-webkit-details-marker{display:none;}
+  .card details summary::before{content:'▸ '; }
+  .card details[open] summary::before{content:'▾ '; }
+  .card h3{margin:14px 0 8px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+
+  .progress{height:14px; background:var(--card2); border-radius:8px; overflow:hidden; border:1px solid var(--border);}
+  .progress > div{height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s;}
+  .progress-label{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px;}
+
+  .btn-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  button{font:inherit; cursor:pointer;}
+  .chip{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:20px; padding:8px 14px; font-size:14px;}
+  .chip:active{transform:scale(.96);}
+  .chip.primary{background:rgba(74,222,128,.15); border-color:var(--accent); color:var(--accent);}
+  .chip.danger{background:rgba(248,113,113,.12); border-color:var(--danger); color:var(--danger);}
+  .chip.small{padding:6px 10px; font-size:12px;}
+
+  select, input[type=text], input[type=number], input[type=time]{
+    background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:14px; width:100%;
+    color-scheme: dark;
+  }
+  label{font-size:12px; color:var(--muted); display:block; margin-bottom:4px;}
+  .row{display:flex; gap:8px;}
+  .row > *{flex:1; min-width:0;}
+  @media (max-width:420px){
+    .row{flex-direction:column;}
+    .row > *{width:100%;}
+  }
+
+  .exercise{border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--card2);}
+  .exercise .ex-title{font-weight:600; font-size:14px; display:flex; justify-content:space-between; align-items:center; gap:6px;}
+  .exercise .ex-meta{font-size:12px; color:var(--muted); margin-top:2px;}
+  .exercise.exercise-done{border-color:var(--accent); background:rgba(74,222,128,.10);}
+  .exercise .ex-done-badge{font-size:11px; font-weight:700; color:var(--accent); background:rgba(74,222,128,.15); border-radius:12px; padding:3px 8px; flex:none;}
+  .exercise.exercise-skipped{opacity:.55;}
+  .exercise .ex-skip-btn{margin-top:8px; background:none; border:1px solid var(--border); color:var(--muted); border-radius:8px; padding:6px 10px; font-size:12px;}
+  .exercise .ex-skip-badge{font-size:11px; font-weight:700; color:var(--muted); background:var(--card); border-radius:12px; padding:3px 8px; flex:none;}
+  .exercise .ex-obs{font-size:12px; color:var(--warn); margin-top:4px;}
+  .sets{display:flex; flex-direction:column; gap:6px; margin-top:8px;}
+  .set-row{display:flex; gap:6px; align-items:center;}
+  .set-row .set-idx{width:22px; color:var(--muted); font-size:12px; text-align:center;}
+  .set-row input{width:100%;}
+  .set-row .ok{width:38px; height:38px; border-radius:8px; border:1px solid var(--border); background:var(--card); display:flex; align-items:center; justify-content:center; font-size:18px; flex:none;}
+  .set-row .ok.done{background:rgba(74,222,128,.2); border-color:var(--accent); color:var(--accent);}
+
+  .rest-bar{display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(74,222,128,.12); border:1px solid var(--accent); border-radius:10px; padding:8px 12px; margin-bottom:10px; position:sticky; top:6px; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,.35);}
+  .rest-bar .rest-time{font-size:20px; font-weight:700; color:var(--accent);}
+  .rest-actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .rest-actions button{background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 10px; font-size:12px;}
+  .rest-bar.done{background:rgba(56,189,248,.12); border-color:var(--accent2);}
+  .rest-bar.done .rest-time{color:var(--accent2);}
+
+  .corrida-timer{text-align:center; padding:12px; border-radius:10px; background:var(--card2); border:2px solid var(--border); transition:border-color .3s, background .3s;}
+  .corrida-timer.aquecimento{border-color:#fbbf24; background:rgba(251,191,36,.10);}
+  .corrida-timer.trote{border-color:var(--danger); background:rgba(248,113,113,.12);}
+  .corrida-timer.caminhada{border-color:var(--accent2); background:rgba(56,189,248,.10);}
+  .corrida-timer.desaceleracao{border-color:#a78bfa; background:rgba(167,139,250,.10);}
+  .corrida-timer.fim{border-color:var(--accent); background:rgba(74,222,128,.15);}
+  .corrida-timer .ct-phase{font-weight:700; font-size:15px; margin-bottom:4px;}
+  .corrida-timer .ct-time{font-size:38px; font-weight:700; animation:ct-pulse 1s ease-in-out infinite;}
+  .corrida-timer.trote .ct-time{color:var(--danger);}
+  .corrida-timer.caminhada .ct-time{color:var(--accent2);}
+  .corrida-timer.aquecimento .ct-time{color:#fbbf24;}
+  .corrida-timer.desaceleracao .ct-time{color:#a78bfa;}
+  .corrida-timer .ct-vel{font-size:13px; font-weight:600; margin-top:2px;}
+  .corrida-timer .ct-phasebar{height:6px; border-radius:3px; background:var(--border); margin:8px 0 0; overflow:hidden;}
+  .corrida-timer .ct-phasebar-fill{height:100%; background:var(--text); opacity:.6; border-radius:3px; transition:width 1s linear;}
+  .corrida-timer.trote .ct-phasebar-fill{background:var(--danger);}
+  .corrida-timer.caminhada .ct-phasebar-fill{background:var(--accent2);}
+  .corrida-timer.aquecimento .ct-phasebar-fill{background:#fbbf24;}
+  .corrida-timer.desaceleracao .ct-phasebar-fill{background:#a78bfa;}
+  .corrida-timer .ct-total{font-size:12px; margin-top:8px; opacity:.8;}
+  @keyframes ct-pulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.03);}}
+
+  .meal{margin-bottom:14px;}
+  .meal-title{font-weight:600; font-size:14px; margin-bottom:6px;}
+  .opt{display:block; width:100%; text-align:left; background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; margin-bottom:6px; font-size:13px;}
+  .opt.selected{border-color:var(--accent); background:rgba(74,222,128,.12); color:var(--accent);}
+
+  .food-item{display:flex; justify-content:space-between; align-items:flex-start; background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:13px;}
+  .food-item .fi-info{flex:1;}
+  .fi-macros{color:var(--muted); font-size:11px; margin-top:2px;}
+  .food-item .fi-del{background:none; border:none; color:var(--danger); font-size:16px; padding:0 0 0 10px; flex:none;}
+  .add-food-row{display:flex; gap:6px; margin-top:8px; align-items:flex-end;}
+  .add-food-row select{flex:2;}
+  .add-food-row input{flex:1;}
+  .add-food-row button{flex:none; background:var(--accent); border:none; color:#0f1115; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600;}
+  .food-card{border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; background:var(--card2);}
+  .food-card .fc-row{display:flex; justify-content:space-between; align-items:center;}
+  .food-card .fc-macros{color:var(--muted); font-size:12px; margin-top:2px;}
+
+  .slot{border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:6px; background:var(--card2); font-size:13px;}
+  .slot-row{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .slot-row button{flex:none; background:none; border:1px solid var(--border); color:var(--muted); border-radius:8px; width:30px; height:30px; font-size:14px;}
+  .slot-edit{margin-top:8px; padding-top:8px; border-top:1px solid var(--border);}
+  .meal-total{margin-top:8px; padding-top:6px; border-top:1px dashed var(--border); font-size:12px; color:var(--muted); text-align:right; line-height:1.5;}
+  .meal-total strong{color:var(--text); font-size:14px;}
+
+  .daily-total{border:1px solid var(--border); border-radius:12px; padding:14px; background:var(--card2); text-align:center;}
+  .daily-total .dt-kcal{font-size:28px; font-weight:700;}
+  .daily-total .dt-meta{font-size:14px; font-weight:400; color:var(--muted);}
+  .daily-total .dt-bar{height:8px; border-radius:4px; background:var(--border); margin:8px 0; overflow:hidden;}
+  .daily-total .dt-bar-fill{height:100%; background:var(--accent); border-radius:4px;}
+  .daily-total .dt-status{font-size:13px; font-weight:600; color:var(--accent);}
+  .daily-total.over .dt-bar-fill{background:var(--danger);}
+  .daily-total.over .dt-status{color:var(--danger);}
+  .daily-total .dt-macros{font-size:12px; color:var(--muted); margin-top:6px;}
+  .exercise.selected{border-color:var(--accent); background:rgba(74,222,128,.08);}
+
+  nav.bottom{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:6px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  nav.bottom button{flex:1; background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; font-size:11px;}
+  nav.bottom button.active{color:var(--accent);}
+  nav.bottom .icon{font-size:20px;}
+
+  .badge{display:inline-flex; align-items:center; gap:4px; background:var(--card2); border:1px solid var(--border); border-radius:20px; padding:6px 12px; font-size:12px; margin:3px 4px 0 0;}
+  .badge.on{border-color:var(--accent); color:var(--accent); background:rgba(74,222,128,.12);}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center;}
+  .stat .v{font-size:20px; font-weight:700; color:var(--accent);}
+  .stat .l{font-size:11px; color:var(--muted); margin-top:2px;}
+  canvas{max-width:100%;}
+  .muted{color:var(--muted); font-size:12px;}
+  .reco{background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.3); border-radius:10px; padding:10px; font-size:13px; margin-top:8px;}
+  textarea{width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px; font-size:13px; min-height:60px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🩺 Saúde da Jéssica</h1>
+  <div class="date" id="todayLabel"></div>
+</header>
+
+<main>
+
+  <!-- TAB: HOJE -->
+  <section class="tab active" id="tab-hoje">
+
+    <div class="card" id="waterCard">
+      <h2>💧 Água<span id="waterBadge" style="display:none; margin-left:auto; font-size:11px; font-weight:700; color:var(--accent); background:rgba(74,222,128,.15); border-radius:12px; padding:3px 8px;">✓ Meta batida!</span></h2>
+      <div class="progress"><div id="waterBar"></div></div>
+      <div class="progress-label"><span id="waterLabel"></span><span id="waterPct"></span></div>
+      <div class="btn-row">
+        <button class="chip primary" onclick="addWater(200)">+200ml</button>
+        <button class="chip primary" onclick="addWater(300)">+300ml</button>
+        <button class="chip primary" onclick="addWater(500)">+500ml</button>
+        <button class="chip primary" onclick="addWater(800)">+800ml (garrafa)</button>
+        <button class="chip primary" onclick="addWater(1000)">+1L</button>
+        <button class="chip danger" onclick="resetWater()">Zerar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚖️ Peso de hoje<button class="chip small" style="margin-left:auto;" onclick="clearSection('peso')">Limpar</button></h2>
+      <div id="pesoCheckBanner" class="rest-bar done" style="display:none; margin-bottom:8px;"></div>
+      <input type="number" step="0.1" id="weightInput" placeholder="Ex: 80.0" oninput="setWeight(this.value)">
+      <div class="muted" id="weightDiff" style="margin-top:6px;"></div>
+      <div id="pesoProgressWrap" style="display:none; margin-top:8px;">
+        <div class="progress"><div id="pesoBar"></div></div>
+        <div class="progress-label"><span id="pesoLabel"></span><span id="pesoPct"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>😴 Sono<button class="chip small" style="margin-left:auto;" onclick="clearSection('sono')">Limpar</button></h2>
+      <div class="row">
+        <div>
+          <label>Dormi às</label>
+          <input type="time" id="sonoDormiu" oninput="setSono('dormiu', this.value)">
+        </div>
+        <div>
+          <label>Acordei às</label>
+          <input type="time" id="sonoAcordou" oninput="setSono('acordou', this.value)">
+        </div>
+      </div>
+      <div class="muted" id="sonoHoras" style="margin-top:6px;"></div>
+      <label style="margin-top:8px;">Qualidade do sono</label>
+      <select id="sonoQualidade" onchange="setSono('qualidade', this.value)">
+        <option value="">Selecione...</option>
+        <option value="boa">Boa</option>
+        <option value="regular">Regular</option>
+        <option value="ruim">Ruim</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>🏋️ Treino de hoje</h2>
+      <div id="treinoResumoHoje"></div>
+      <button class="chip primary" style="margin-top:10px;" onclick="switchTab('treino')">Acompanhar na aba Treino →</button>
+    </div>
+
+    <div class="card">
+      <h2>🕐 Jejum de hoje<button class="chip small" style="margin-left:auto;" onclick="clearSection('jejum')">Limpar</button></h2>
+      <div id="jejumArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>💊 Suplementos de hoje<button class="chip small" style="margin-left:auto;" onclick="clearSection('suplementos')">Limpar</button></h2>
+      <div id="suplArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>🍽️ Refeições de hoje<button class="chip small" style="margin-left:auto;" onclick="clearSection('refeicoes')">Limpar</button></h2>
+      <datalist id="foodList"></datalist>
+      <div id="mealsTotal" style="margin-bottom:10px;"></div>
+      <div id="mealsArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Meus Alimentos</h2>
+      <p class="muted" style="margin-top:0;">Cadastre alimentos que você usa bastante (valores por 100g/100ml) para poder adicioná-los nas refeições com a gramatura exata.</p>
+      <div class="row">
+        <div><label>Nome</label><input type="text" id="foodNome" placeholder="Ex: Peito de frango"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Kcal/100g</label><input type="number" id="foodKcal" placeholder="165"></div>
+        <div><label>Prot/100g</label><input type="number" id="foodProt" placeholder="31"></div>
+        <div><label>Carbo/100g</label><input type="number" id="foodCarb" placeholder="0"></div>
+        <div><label>Gordura/100g</label><input type="number" id="foodGord" placeholder="3.6"></div>
+      </div>
+      <div class="btn-row">
+        <button class="chip primary" onclick="addCustomFood()">+ Salvar alimento</button>
+      </div>
+      <div id="customFoodsList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>📝 Observações do dia</h2>
+      <textarea id="notesInput" placeholder="Ex: senti dor no ombro na remada, troquei por..." oninput="setNotes(this.value)"></textarea>
+    </div>
+
+  </section>
+
+  <!-- TAB: TREINO -->
+  <section class="tab" id="tab-treino">
+    <div class="card">
+      <h2>✅ Registrar treino de hoje<button class="chip small" style="margin-left:auto;" onclick="clearSection('treino')">Limpar</button></h2>
+      <div id="treinoProgressBar"></div>
+      <div id="restTimerBar" class="rest-bar" style="display:none;"></div>
+      <div class="muted" id="treinoSugerido" style="margin-bottom:8px; font-size:13px;"></div>
+      <label>O que foi hoje?</label>
+      <select id="workoutType" onchange="setWorkoutType(this.value)">
+        <option value="">Selecione...</option>
+        <option value="treinoA">Treino A — Inferior (quadríceps)</option>
+        <option value="treinoB">Treino B — Superior (costas + peito)</option>
+        <option value="treinoC">Treino C — Inferior (posterior/glúteo)</option>
+        <option value="treinoD">Treino D — Superior (ombro + braço)</option>
+        <option value="descanso">Descanso</option>
+      </select>
+      <div id="workoutArea" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <h2>📅 Grade da semana</h2>
+      <div id="planGrade"></div>
+      <p class="muted" style="margin-top:8px;">Ordem flexível — o importante é bater os 4 treinos na semana, com pelo menos 1 dia de descanso entre repetir o mesmo treino, se possível.</p>
+    </div>
+    <div class="card">
+      <details>
+        <summary>🏋️ Treino A — Inferior (quadríceps) (ver exercícios)</summary>
+        <p class="muted" style="margin-top:8px;">Core seguro (ativação + prancha modificada) no início, diástase ainda precisa de cuidado — parar se notar abaulamento na linha média.</p>
+        <div id="planTreinoA"></div>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>🏋️ Treino B — Superior (costas + peito) (ver exercícios)</summary>
+        <p class="muted" style="margin-top:8px;">Core seguro (ativação + bird-dog) no início.</p>
+        <div id="planTreinoB"></div>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>🏋️ Treino C — Inferior (posterior/glúteo) (ver exercícios)</summary>
+        <p class="muted" style="margin-top:8px;">Core seguro (ativação + ponte de glúteo) no início.</p>
+        <div id="planTreinoC"></div>
+      </details>
+    </div>
+    <div class="card">
+      <details>
+        <summary>🏋️ Treino D — Superior (ombro + braço) (ver exercícios)</summary>
+        <p class="muted" style="margin-top:8px;">Core seguro (ativação + prancha modificada) no início.</p>
+        <div id="planTreinoD"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB: DIETA -->
+  <section class="tab" id="tab-dieta">
+    <div class="card">
+      <h2>🎯 Metas</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="v">~2.600</div><div class="l">kcal/dia</div></div>
+        <div class="stat"><div class="v">~115g</div><div class="l">proteína/dia</div></div>
+        <div class="stat"><div class="v">2,8-3L</div><div class="l">água/dia</div></div>
+        <div class="stat"><div class="v" id="metaPesoStat">-</div><div class="l">peso de referência</div></div>
+      </div>
+      <p class="muted" style="margin-top:8px;">Objetivo é ganho de massa magra e força, amamentando — nunca déficit calórico. Peso de referência configurável na aba Painel → Dados, se quiser acompanhar.</p>
+    </div>
+    <div class="card">
+      <h2>🍳 Cardápio Base</h2>
+      <div id="cardapioRef"></div>
+    </div>
+    <div class="card">
+      <h2>💡 Facilitadores de praticidade</h2>
+      <ul style="font-size:13px; line-height:1.6; padding-left:20px; margin:0;">
+        <li>Meal prep 2x/semana: arroz, feijão e proteína em maior quantidade, guardados em potes</li>
+        <li>Ovos são o melhor custo-benefício: rápido, barato, proteína completa</li>
+        <li>Amamentando: nunca pular refeição por falta de tempo — priorize a opção mais rápida da lista</li>
+        <li>Fome forte fora de hora: iogurte natural + whey, ou queijo + castanhas</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- TAB: PAINEL -->
+  <section class="tab" id="tab-painel">
+
+    <div class="card">
+      <h2>🏅 Streaks e badges</h2>
+      <div id="badges"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Comparador</h2>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="chip" id="compBtnSemana" onclick="setCompModo('semana')">Semana atual vs anterior</button>
+        <button class="chip" id="compBtnMes" onclick="setCompModo('mes')">Mês atual vs anterior</button>
+      </div>
+      <div id="comparador" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>⚖️ Evolução do peso</h2>
+      <canvas id="chartPeso" height="180"></canvas>
+      <div class="reco" id="pesoReco"></div>
+    </div>
+
+    <div class="card">
+      <h2>💧 Água — últimos 7 dias</h2>
+      <canvas id="chartAgua" height="180"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>😴 Sono — últimos 7 dias</h2>
+      <canvas id="chartSono" height="180"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>🏋️ Progressão de cargas</h2>
+      <label>Exercício</label>
+      <select id="exSelect" onchange="renderChartCargas()"></select>
+      <canvas id="chartCargas" height="180"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>📅 Histórico de treinos</h2>
+      <div id="treinoHistorico" class="muted"></div>
+    </div>
+
+    <div class="card">
+      <h2>📅 Frequência de treino (últimos 14 dias)</h2>
+      <div id="freqGrid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:6px;"></div>
+      <div class="muted" style="margin-top:8px;">Meta: 4x ou mais por semana</div>
+    </div>
+
+    <div class="card">
+      <h2>⚙️ Configuração de peso</h2>
+      <p class="muted">Esses valores ficam só no seu celular (não vão pro código do app).</p>
+      <div class="row" style="margin-top:8px;">
+        <div><label>Peso inicial (kg)</label><input type="number" step="0.1" id="settingsPesoInicial" oninput="setSettingsField('pesoInicial', this.value)"></div>
+        <div><label>Meta de peso (kg)</label><input type="number" step="0.1" id="settingsPesoMeta" oninput="setSettingsField('pesoMeta', this.value)"></div>
+      </div>
+      <label style="margin-top:8px;">Dia da pesagem semanal (lembrete)</label>
+      <select id="settingsPesoCheckDia" onchange="setSettingsField('pesoCheckDia', this.value)">
+        <option value="0">Domingo</option>
+        <option value="1">Segunda</option>
+        <option value="2">Terça</option>
+        <option value="3">Quarta</option>
+        <option value="4">Quinta</option>
+        <option value="5">Sexta</option>
+        <option value="6">Sábado</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>⚙️ Dados</h2>
+      <div id="backupReminder" class="ex-obs" style="display:none; margin-bottom:8px;"></div>
+      <div class="btn-row">
+        <button class="chip" onclick="exportData()">Exportar JSON</button>
+        <button class="chip" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+      </div>
+      <p class="muted" style="margin-top:8px;">Exporte de tempos em tempos pra fazer backup ou compartilhar com o Claude pra revisar sua evolução. O navegador pode limpar os dados salvos sem aviso (já aconteceu) — exportar é a única forma de garantir que você não perde o histórico.</p>
+    </div>
+
+  </section>
+
+</main>
+
+<nav class="bottom">
+  <button class="active" data-tab="hoje" onclick="switchTab('hoje')"><span class="icon">📋</span>Hoje</button>
+  <button data-tab="treino" onclick="switchTab('treino')"><span class="icon">🏋️</span>Treino</button>
+  <button data-tab="dieta" onclick="switchTab('dieta')"><span class="icon">🍽️</span>Dieta</button>
+  <button data-tab="painel" onclick="switchTab('painel')"><span class="icon">📊</span>Painel</button>
+</nav>
+
+<script>
+/* ====================== PLANO (referência fixa) ====================== */
+const PLAN = {
+  metas: { agua: 2900, kcal: 2600, prot: 115 },
+  jejum: [
+    { id:'nenhum', nome:'Sem jejum (amamentando)', horas:0 }
+  ],
+  suplementos: [
+    { id:'whey', nome:'Whey protein (opcional, se tiver disponível)' }
+  ],
+  grade: [
+    { dia:'Domingo', tipo:'descanso', desc:'Descanso' },
+    { dia:'Segunda', tipo:'treinoA', desc:'Treino A — Inferior (quadríceps)' },
+    { dia:'Terça', tipo:'treinoB', desc:'Treino B — Superior (costas + peito)' },
+    { dia:'Quarta', tipo:'descanso', desc:'Descanso' },
+    { dia:'Quinta', tipo:'treinoC', desc:'Treino C — Inferior (posterior/glúteo)' },
+    { dia:'Sexta', tipo:'treinoD', desc:'Treino D — Superior (ombro + braço)' },
+    { dia:'Sábado', tipo:'descanso', desc:'Descanso' }
+  ],
+  treinoA: [
+    { id:'ativacaoA', nome:'Ativação de transverso (respiração)', series:1, reps:'', desc:'2x10 respirações, antes do treino', campos:'check',
+      instrucao:'Respiração diafragmática: inspire enchendo a barriga, e na expiração puxe o umbigo em direção à coluna, como se fosse "abraçar" o abdômen por dentro, sem prender a respiração. Faça 2 séries de 10 respirações bem devagar. Essa ativação prepara o core antes do treino, sem sobrecarregar a diástase.' },
+    { id:'pranchaA', nome:'Prancha modificada', series:3, reps:'15-20s', campos:'check',
+      instrucao:'Apoie nos antebraços e joelhos (não precisa ser nas pontas dos pés), corpo reto do ombro ao joelho, abdômen ativado (ver ativação de transverso). Mantenha 15-20s. Pare imediatamente se notar um "morro"/abaulamento subindo no meio da barriga (doming) — é sinal de que a diástase está sendo sobrecarregada. Se sentir isso, reduza o tempo ou troque por só a ativação de transverso.' },
+    { id:'agachamento', nome:'Agachamento livre ou no Smith', series:3, reps:'10-12',
+      alternativas:['Leg Press','Hack Squat'] },
+    { id:'legpress', nome:'Leg Press', series:3, reps:12,
+      alternativas:['Hack Squat','Agachamento no Smith'] },
+    { id:'extensora', nome:'Cadeira Extensora', series:3, reps:12,
+      alternativas:['Leg Press'] },
+    { id:'afundo', nome:'Afundo / Passada estática', series:3, reps:'10 cada perna',
+      alternativas:['Búlgaro','Cadeira Extensora Unilateral'] },
+    { id:'panturrilhaA', nome:'Panturrilha em pé', series:3, reps:15,
+      alternativas:['Panturrilha sentada'] }
+  ],
+  treinoB: [
+    { id:'ativacaoB', nome:'Ativação de transverso (respiração)', series:1, reps:'', desc:'2x10 respirações, antes do treino', campos:'check',
+      instrucao:'Respiração diafragmática: inspire enchendo a barriga, e na expiração puxe o umbigo em direção à coluna, sem prender a respiração. 2 séries de 10 respirações bem devagar.' },
+    { id:'birddog', nome:'Bird-dog', series:3, reps:'8 cada lado',
+      instrucao:'De quatro apoios (mãos embaixo dos ombros, joelhos embaixo do quadril), estenda um braço para frente e a perna oposta para trás ao mesmo tempo, mantendo o abdômen contraído e a lombar estável (sem deixar arquear). Segure 1-2s, volte controlado e troque de lado. Ótimo pra diástase porque trabalha estabilidade sem flexão de tronco.' },
+    { id:'puxadafrontal', nome:'Puxada Frontal', series:3, reps:12,
+      alternativas:['Puxada Triângulo','Remada Baixa'] },
+    { id:'remadabaixa', nome:'Remada Baixa ou Máquina', series:3, reps:12,
+      alternativas:['Remada Unilateral'] },
+    { id:'supino', nome:'Supino Máquina ou Halteres', series:3, reps:12,
+      alternativas:['Supino Inclinado','Fly Halter'] },
+    { id:'peckdeck', nome:'Peck Deck (Crucifixo Máquina)', series:3, reps:12,
+      alternativas:['Fly Halter'] },
+    { id:'pallofB', nome:'Pallof Press', series:3, reps:'10 cada lado',
+      instrucao:'Com cabo ou elástico preso lateralmente na altura do peito, fique de lado pro ponto de fixação, segure com as duas mãos na altura do esterno e empurre pra frente, resistindo à rotação que o cabo/elástico puxa pro lado. Volte controlado. Excelente pra diástase: trabalha o core de forma anti-rotação, sem flexão do tronco.' }
+  ],
+  treinoC: [
+    { id:'ativacaoC', nome:'Ativação de transverso (respiração)', series:1, reps:'', desc:'2x10 respirações, antes do treino', campos:'check',
+      instrucao:'Respiração diafragmática: inspire enchendo a barriga, e na expiração puxe o umbigo em direção à coluna, sem prender a respiração. 2 séries de 10 respirações bem devagar.' },
+    { id:'pontegluteo', nome:'Ponte de Glúteo', series:3, reps:'12-15',
+      instrucao:'Deite de barriga para cima, pés apoiados no chão, joelhos dobrados. Suba o quadril apertando o glúteo até formar uma linha reta dos ombros aos joelhos, desça controlado sem deixar cair de vez.' },
+    { id:'stiff', nome:'Stiff (halteres ou barra)', series:3, reps:12,
+      alternativas:['Mesa Flexora'] },
+    { id:'flexorac', nome:'Cadeira Flexora', series:3, reps:12,
+      alternativas:['Stiff'] },
+    { id:'hipthrust', nome:'Elevação Pélvica / Hip Thrust', series:3, reps:'12-15',
+      alternativas:['Ponte de Glúteo'],
+      instrucao:'Se a academia tiver a máquina de hip thrust, sente apoiando a parte de cima das costas (escápulas) no encosto, pés no chão na largura do quadril, e empurre o quadril pra frente/cima apertando o glúteo, descendo controlado depois. Sem a máquina, apoie as costas/ombros num banco, pés no chão afastados na linha dos quadris, suba o quadril até ficar alinhado com joelhos e ombros, aperte o glúteo no topo e desça sem deixar cair de vez.' },
+    { id:'abdutora', nome:'Cadeira Abdutora', series:3, reps:15 },
+    { id:'panturrilhaC', nome:'Panturrilha sentada', series:3, reps:15 }
+  ],
+  treinoD: [
+    { id:'ativacaoD', nome:'Ativação de transverso (respiração)', series:1, reps:'', desc:'2x10 respirações, antes do treino', campos:'check',
+      instrucao:'Respiração diafragmática: inspire enchendo a barriga, e na expiração puxe o umbigo em direção à coluna, sem prender a respiração. 2 séries de 10 respirações bem devagar.' },
+    { id:'pranchaD', nome:'Prancha modificada', series:3, reps:'15-20s', campos:'check',
+      instrucao:'Apoie nos antebraços e joelhos (não precisa ser nas pontas dos pés), corpo reto do ombro ao joelho, abdômen ativado. Mantenha 15-20s. Pare se notar abaulamento (doming) no meio da barriga — reduza o tempo ou troque por só a ativação de transverso.' },
+    { id:'desenvolvimento', nome:'Desenvolvimento de Ombro (máquina ou halteres)', series:3, reps:12,
+      alternativas:['Arnold Press','Desenvolvimento Máquina'] },
+    { id:'elevacaolateral', nome:'Elevação Lateral', series:3, reps:'12-15' },
+    { id:'roscadireta', nome:'Rosca Direta (halteres ou barra)', series:3, reps:12,
+      alternativas:['Rosca Alternada Halter'] },
+    { id:'triceps', nome:'Tríceps na Polia ou Banco', series:3, reps:12,
+      alternativas:['Tríceps Corda'] },
+    { id:'pallofD', nome:'Pallof Press', series:3, reps:'10 cada lado',
+      instrucao:'Com cabo ou elástico preso lateralmente na altura do peito, fique de lado pro ponto de fixação, segure com as duas mãos na altura do esterno e empurre pra frente, resistindo à rotação que o cabo/elástico puxa pro lado. Volte controlado. Excelente pra diástase: trabalha o core de forma anti-rotação, sem flexão do tronco.' }
+  ],
+  // Banco de exercícios por grupo muscular, pra escolher exercícios extras sem precisar saber o nome de cabeça
+  bancoExercicios: {
+    'Inferiores (pernas)': ['Leg press 45°','Leg press horizontal / leg 90°','Agachamento livre','Agachamento smith','Agachamento sumô','Cadeira extensora','Cadeira extensora unilateral','Cadeira flexora (posterior de coxa)','Cadeira flexora unilateral','Mesa flexora','Cadeira adutora','Cadeira abdutora','Avanço estático','Caminhada afundo','Búlgaro','Stiff','Elevação pélvica / Hip thrust','Glúteo máquina','Glúteo cabo perna estendida','Glúteo kick back cabo','Panturrilha em pé','Panturrilha sentado'],
+    'Superiores — Costas': ['Puxada pela frente barra','Puxada pela frente triângulo','Puxada pela frente militar','Remada sentado triângulo','Remada máquina fechada/neutra','Remada barra livre','Puxada unilateral','Remada unilateral polia','Remada unilateral halteres','Remada cavalinho','Crucifixo posterior halter','Crucifixo posterior cabo','Peck deck posterior','Deltoide posterior esquiador'],
+    'Braços (bíceps/tríceps)': ['Bíceps unilateral cabo','Bíceps unilateral halter','Rosca direta barra','Rosca alternada halter','Rosca alternada cabo','Rosca polia barra/corda','Tríceps corda','Tríceps cabo barra reta','Tríceps unilateral cabo'],
+    'Ombro / Peito': ['Supino reto/máquina/smith','Supino inclinado','Desenvolvimento halter/máquina','Desenvolvimento ombro frontal','Arnold press','Fly halter / Peck deck','Paralelas máquina'],
+    'Core seguro (diástase)': ['Ativação de transverso (respiração)','Prancha modificada (joelhos apoiados)','Bird-dog','Ponte de glúteo','Pallof press (anti-rotação)','Dead bug modificado (sem tocar o chão com a lombar)'],
+    'Mobilidade / Alongamento': ['Mobilidade de pescoço','Mobilidade de ombro','Mobilidade de quadril','Postura da criança','Alongamento isquiotibiais','Alongamento de trapézio']
+  },
+  corrida: [],
+  treinoCasa: [],
+  // cada refeição é uma lista de slots (componentes); slots com 'food'+'gramas' são ajustáveis por peso,
+  // slots sem 'food' têm macros fixos (combo pronto)
+  cardapioSlots: {
+    'Café da manhã': [
+      { id:'opcao', nome:'Café da manhã', options:[
+        { nome:'2 ovos mexidos + pão integral + fruta', kcal:480, prot:24, carb:45, gord:20 },
+        { nome:'Tapioca (2 col. sopa) com 2 ovos + queijo minas', kcal:450, prot:22, carb:38, gord:20 },
+        { nome:'Vitamina: leite + banana + aveia + whey', kcal:430, prot:26, carb:55, gord:8 }
+      ]}
+    ],
+    'Lanche da manhã': [
+      { id:'opcao', nome:'Lanche da manhã', options:[
+        { nome:'Iogurte natural integral + fruta', kcal:180, prot:8, carb:25, gord:6 },
+        { nome:'Castanhas (10-12un) + fruta', kcal:220, prot:6, carb:20, gord:14 }
+      ]}
+    ],
+    // Almoço: itens separados por componente (proteína/carbo/feijão/salada), cada um com gramatura padrão editável
+    'Almoço': [
+      { id:'proteina', nome:'Proteína', options:[
+        { nome:'Frango grelhado/desfiado', food:'Frango (peito) grelhado', gramas:150 },
+        { nome:'Carne moída magra', food:'Carne bovina moída magra grelhada', gramas:150 },
+        { nome:'2-3 ovos cozidos', food:'Ovo cozido', gramas:120 },
+        { nome:'Peixe grelhado', food:'Peixe (tilápia) grelhado', gramas:150 }
+      ]},
+      { id:'carbo', nome:'Carboidrato', options:[
+        { nome:'Arroz branco (4-5 col. sopa)', food:'Arroz branco cozido', gramas:110 },
+        { nome:'Sem carboidrato', food:null, gramas:0 }
+      ]},
+      { id:'feijao', nome:'Feijão', options:[
+        { nome:'Feijão (1 concha)', food:'Feijão carioca cozido', gramas:80 },
+        { nome:'Sem feijão hoje', food:null, gramas:0 }
+      ]},
+      { id:'salada', nome:'Salada/legumes (à vontade)', options:[
+        { nome:'Salada verde / legume refogado', food:'Salada verde (folhas/tomate)', gramas:150 },
+        { nome:'Sem salada', food:null, gramas:0 }
+      ]}
+    ],
+    'Lanche da tarde': [
+      { id:'opcao', nome:'Lanche da tarde', options:[
+        { nome:'Pão integral com atum ou frango desfiado', kcal:280, prot:22, carb:30, gord:8 },
+        { nome:'Queijo + fruta', kcal:230, prot:12, carb:20, gord:12 },
+        { nome:'Vitamina de fruta com whey/leite', kcal:250, prot:24, carb:25, gord:5 }
+      ]}
+    ],
+    'Jantar': [
+      { id:'opcao', nome:'Jantar', options:[
+        { nome:'Omelete (2-3 ovos) com legumes + pão', kcal:420, prot:24, carb:25, gord:24 },
+        { nome:'Similar ao almoço (porção menor)', kcal:450, prot:30, carb:40, gord:15 },
+        { nome:'Sopa/caldo com proteína e legumes', kcal:350, prot:25, carb:30, gord:12 }
+      ]}
+    ],
+    'Ceia (opcional)': [
+      { id:'opcao', nome:'Ceia', options:[
+        { nome:'Sem ceia', kcal:0, prot:0, carb:0, gord:0 },
+        { nome:'Iogurte + fruta', kcal:150, prot:7, carb:20, gord:4 },
+        { nome:'Queijo + castanhas', kcal:200, prot:10, carb:8, gord:14 }
+      ]}
+    ]
+  },
+  // valores por 100g (ou 100ml)
+  alimentosBase: [
+    { nome:'Arroz branco cozido', kcal:128, prot:2.5, carb:28, gord:0.2 },
+    { nome:'Arroz integral cozido', kcal:124, prot:2.6, carb:25.8, gord:1 },
+    { nome:'Feijão carioca cozido', kcal:76, prot:4.8, carb:13.6, gord:0.5 },
+    { nome:'Frango (peito) grelhado', kcal:165, prot:31, carb:0, gord:3.6 },
+    { nome:'Carne bovina magra grelhada', kcal:217, prot:26, carb:0, gord:12 },
+    { nome:'Ovo cozido', kcal:155, prot:13, carb:1.1, gord:11 },
+    { nome:'Batata doce cozida', kcal:86, prot:1.6, carb:20, gord:0.1 },
+    { nome:'Batata inglesa cozida', kcal:87, prot:1.9, carb:20, gord:0.1 },
+    { nome:'Pão francês', kcal:300, prot:8, carb:58, gord:3 },
+    { nome:'Pão integral', kcal:250, prot:9, carb:43, gord:4 },
+    { nome:'Aveia em flocos', kcal:389, prot:17, carb:66, gord:7 },
+    { nome:'Banana', kcal:89, prot:1.1, carb:23, gord:0.3 },
+    { nome:'Maçã', kcal:52, prot:0.3, carb:14, gord:0.2 },
+    { nome:'Mamão', kcal:40, prot:0.5, carb:10, gord:0.1 },
+    { nome:'Laranja', kcal:46, prot:0.9, carb:11.5, gord:0.1 },
+    { nome:'Morango', kcal:33, prot:0.7, carb:7.7, gord:0.3 },
+    { nome:'Abacaxi', kcal:50, prot:0.5, carb:13, gord:0.1 },
+    { nome:'Manga', kcal:60, prot:0.8, carb:15, gord:0.4 },
+    { nome:'Melancia', kcal:30, prot:0.6, carb:7.5, gord:0.2 },
+    { nome:'Uva', kcal:69, prot:0.7, carb:18, gord:0.2 },
+    { nome:'Abacate', kcal:96, prot:1.2, carb:6, gord:8 },
+    { nome:'Iogurte natural integral', kcal:61, prot:3.5, carb:4.7, gord:3.3 },
+    { nome:'Iogurte natural desnatado', kcal:41, prot:4, carb:5.9, gord:0.2 },
+    { nome:'Queijo coalho/minas', kcal:264, prot:17.4, carb:3, gord:20 },
+    { nome:'Whey protein (pó)', kcal:380, prot:80, carb:8, gord:5 },
+    { nome:'Peixe (tilápia) grelhado', kcal:128, prot:26, carb:0, gord:2.7 },
+    { nome:'Salada verde (folhas/tomate)', kcal:20, prot:1, carb:3, gord:0.2 },
+    { nome:'Azeite de oliva', kcal:884, prot:0, carb:0, gord:100 },
+    { nome:'Pasta de amendoim', kcal:588, prot:25, carb:20, gord:50 },
+    { nome:'Leite desnatado', kcal:35, prot:3.4, carb:5, gord:0.1 },
+    { nome:'Leite integral', kcal:61, prot:3.1, carb:4.5, gord:3.3 },
+    { nome:'Tapioca', kcal:358, prot:0.6, carb:88, gord:0.3 },
+    { nome:'Granola', kcal:410, prot:10, carb:65, gord:12 },
+    { nome:'Geleia de morango', kcal:250, prot:0.3, carb:62, gord:0.1 },
+    { nome:'Atum em lata (água)', kcal:116, prot:25.5, carb:0, gord:0.8 },
+    { nome:'Queijo cottage', kcal:98, prot:11, carb:3.4, gord:4.3 },
+    { nome:'Café (sem açúcar)', kcal:2, prot:0.1, carb:0, gord:0 },
+    { nome:'Mussarela', kcal:280, prot:18, carb:2, gord:22 },
+    { nome:'Fígado bovino refogado', kcal:175, prot:26, carb:4, gord:5 },
+    { nome:'Carne bovina moída magra grelhada', kcal:212, prot:26, carb:0, gord:11 },
+    { nome:'Sardinha em lata (água)', kcal:165, prot:20, carb:0, gord:9 },
+    { nome:'Castanha de caju', kcal:570, prot:18, carb:30, gord:46 }
+  ]
+};
+
+/* ====================== DADOS (localStorage) ====================== */
+const STORE_KEY = 'saude_jessica_v1';
+let DATA = loadData();
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(!d.settings) d.settings = { pesoInicial:null, pesoMeta:null };
+      if(!d.foods) d.foods = [];
+      return d;
+    }
+  }catch(e){}
+  return { logs:{}, settings:{ pesoInicial:null, pesoMeta:null }, foods:[] };
+}
+function saveData(){ localStorage.setItem(STORE_KEY, JSON.stringify(DATA)); }
+
+function todayKey(){
+  return todayKeyOf(new Date());
+}
+function todayKeyOf(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function getLog(dateKey){
+  dateKey = dateKey || todayKey();
+  const isNew = !DATA.logs[dateKey];
+  if(isNew) DATA.logs[dateKey] = { water:0, weight:null, sono:{dormiu:'',acordou:'',qualidade:''}, workoutType:'', exercises:{}, corrida:{}, treinoCasa:{}, meals:{}, cardapioSel:{}, mealsExtra:{}, kcal:null, jejum:'', jejumFim:'', suplementos:{}, notes:'' };
+  if(!DATA.logs[dateKey].sono) DATA.logs[dateKey].sono = {dormiu:'',acordou:'',qualidade:''};
+  if(!DATA.logs[dateKey].cardapioSel) DATA.logs[dateKey].cardapioSel = {};
+  if(!DATA.logs[dateKey].mealsExtra) DATA.logs[dateKey].mealsExtra = {};
+  if(!DATA.logs[dateKey].suplementos) DATA.logs[dateKey].suplementos = {};
+  if(isNew && dateKey===todayKey()){
+    const checkDia = DATA.settings.pesoCheckDia ?? 1;
+    const isCheckDay = new Date().getDay()===Number(checkDia);
+    if(!isCheckDay){
+      const last = lastWeightEntry(true);
+      if(last) DATA.logs[dateKey].weight = last.weight;
+    }
+  }
+  return DATA.logs[dateKey];
+}
+
+/* ====================== NAV ====================== */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelector('nav.bottom button[data-tab="'+name+'"]').classList.add('active');
+  if(name==='painel') renderPainel();
+  if(name==='cardio') renderCardioTab();
+  try{ localStorage.setItem('saudeJessica_lastTab', name); }catch(e){}
+}
+function restoreLastTab(){
+  let last = '';
+  try{ last = localStorage.getItem('saudeJessica_lastTab') || ''; }catch(e){}
+  if(last && document.getElementById('tab-'+last)) switchTab(last);
+}
+
+/* ====================== HOJE: ÁGUA ====================== */
+function renderAgua(){
+  const log = getLog();
+  const pct = Math.min(100, Math.round(log.water / PLAN.metas.agua * 100));
+  document.getElementById('waterBar').style.width = pct+'%';
+  document.getElementById('waterLabel').textContent = (log.water/1000).toFixed(2)+'L / '+(PLAN.metas.agua/1000)+'L';
+  document.getElementById('waterPct').textContent = pct+'%';
+  const atingiu = log.water >= PLAN.metas.agua;
+  document.getElementById('waterCard').classList.toggle('goal-done', atingiu);
+  document.getElementById('waterBadge').style.display = atingiu ? 'inline-block' : 'none';
+}
+function addWater(ml){
+  const log = getLog();
+  log.water += ml;
+  saveData(); renderAgua();
+}
+function resetWater(){
+  const log = getLog();
+  log.water = 0;
+  saveData(); renderAgua();
+}
+
+/* ====================== LIMPAR POR GRUPO ====================== */
+function clearSection(section){
+  if(!confirm('Limpar essas informações de hoje? Não dá pra desfazer.')) return;
+  const log = getLog();
+  if(section==='peso'){
+    log.weight = null;
+    renderPeso();
+  } else if(section==='sono'){
+    log.sono = {dormiu:'',acordou:'',qualidade:''};
+    renderSono();
+  } else if(section==='jejum'){
+    log.jejum = ''; log.jejumFim = '';
+    renderJejum();
+  } else if(section==='suplementos'){
+    log.suplementos = {};
+    renderSuplementos();
+  } else if(section==='refeicoes'){
+    log.meals = {}; log.cardapioSel = {}; log.mealsExtra = {}; log.kcal = null;
+    renderMeals();
+  } else if(section==='treino'){
+    log.workoutType = ''; log.exercises = {}; log.treinoCasa = {}; log.corrida = {}; log.extraExercises = [];
+    log.treinoInicio = null; log.treinoFim = null; log.treinoFinalizado = false;
+    renderWorkoutArea(); renderTreinoResumoHoje(); renderCardioTab();
+  }
+  saveData();
+}
+
+/* ====================== HOJE: PESO ====================== */
+function lastWeightEntry(antesDeHoje){
+  const dates = allDatesSorted();
+  for(let i=dates.length-1;i>=0;i--){
+    const dk = dates[i];
+    if(antesDeHoje && dk>=todayKey()) continue;
+    const log = DATA.logs[dk];
+    if(log && log.weight!=null) return { date:dk, weight:log.weight };
+  }
+  return null;
+}
+function renderPeso(){
+  const log = getLog();
+  const input = document.getElementById('weightInput');
+  const last = lastWeightEntry(true);
+  if(log.weight!=null) input.value = log.weight;
+  else if(last) input.value = last.weight;
+  else input.value = '';
+
+  const ini = DATA.settings.pesoInicial;
+  const meta = DATA.settings.pesoMeta;
+  const el = document.getElementById('weightDiff');
+  const progressWrap = document.getElementById('pesoProgressWrap');
+  if(ini==null){
+    el.innerHTML = 'Configure seu peso inicial e meta na aba Painel → Dados.';
+    progressWrap.style.display = 'none';
+  } else {
+    const pesoRef = log.weight!=null ? log.weight : (last ? last.weight : ini);
+    const diff = pesoRef - ini;
+    const sign = diff>0?'+':'';
+    let html = `Início: ${ini}kg → atual: ${pesoRef}kg (${sign}${diff.toFixed(1)}kg)`;
+    if(meta!=null){
+      const total = ini - meta;
+      const feito = ini - pesoRef;
+      const pct = total>0 ? Math.min(100, Math.max(0, Math.round(feito/total*100))) : 0;
+      const falta = (pesoRef - meta).toFixed(1);
+      html += ` · meta: ${meta}kg · faltam ${falta}kg`;
+      progressWrap.style.display = 'block';
+      document.getElementById('pesoBar').style.width = pct+'%';
+      document.getElementById('pesoLabel').textContent = `${pesoRef}kg / ${meta}kg`;
+      document.getElementById('pesoPct').textContent = pct+'%';
+    } else {
+      progressWrap.style.display = 'none';
+    }
+    if(log.weight==null && last){
+      html += `<div style="margin-top:6px;">Peso de hoje ainda não confirmado — mostrando última pesagem (${last.date.slice(5)}). <button class="chip small" onclick="confirmCarriedWeight()">Confirmar mesmo peso hoje</button></div>`;
+    }
+    el.innerHTML = html;
+  }
+  renderPesoCheckBanner();
+}
+function confirmCarriedWeight(){
+  const last = lastWeightEntry(true);
+  if(!last) return;
+  setWeight(last.weight);
+}
+function renderPesoCheckBanner(){
+  const banner = document.getElementById('pesoCheckBanner');
+  if(!banner) return;
+  const log = getLog();
+  const checkDia = DATA.settings.pesoCheckDia ?? 1;
+  const isCheckDay = new Date().getDay()===Number(checkDia);
+  if(isCheckDay && log.weight==null){
+    banner.style.display = 'block';
+    banner.innerHTML = '📅 Hoje é dia de pesagem semanal — atualize seu peso real abaixo.';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+function setWeight(v){
+  const log = getLog();
+  log.weight = v ? parseFloat(v) : null;
+  saveData(); renderPeso();
+}
+
+/* ====================== HOJE: SONO ====================== */
+function sonoHoras(dormiu, acordou){
+  if(!dormiu || !acordou) return null;
+  const [dh,dm] = dormiu.split(':').map(Number);
+  const [ah,am] = acordou.split(':').map(Number);
+  let mins = (ah*60+am) - (dh*60+dm);
+  if(mins <= 0) mins += 24*60;
+  return mins/60;
+}
+function renderSono(){
+  const log = getLog();
+  document.getElementById('sonoDormiu').value = log.sono.dormiu || '';
+  document.getElementById('sonoAcordou').value = log.sono.acordou || '';
+  document.getElementById('sonoQualidade').value = log.sono.qualidade || '';
+  const horas = sonoHoras(log.sono.dormiu, log.sono.acordou);
+  document.getElementById('sonoHoras').textContent = horas!=null ? `Total: ${horas.toFixed(1)}h de sono` : '';
+}
+function setSono(field, val){
+  const log = getLog();
+  log.sono[field] = val;
+  saveData(); renderSono();
+}
+
+/* ====================== CONFIG: PESO INICIAL / META ====================== */
+function renderSettings(){
+  document.getElementById('settingsPesoInicial').value = DATA.settings.pesoInicial ?? '';
+  document.getElementById('settingsPesoMeta').value = DATA.settings.pesoMeta ?? '';
+  document.getElementById('settingsPesoCheckDia').value = DATA.settings.pesoCheckDia ?? 1;
+}
+function setSettingsField(field, val){
+  DATA.settings[field] = val ? parseFloat(val) : null;
+  saveData();
+  renderPeso();
+  const metaEl = document.getElementById('metaPesoStat');
+  if(metaEl) metaEl.textContent = DATA.settings.pesoMeta!=null ? DATA.settings.pesoMeta+'kg' : '-';
+}
+
+/* ====================== HOJE: TREINO ====================== */
+function setWorkoutType(type){
+  const log = getLog();
+  log.workoutType = type;
+  saveData();
+  renderWorkoutArea();
+  renderTreinoResumoHoje();
+  renderCardioTab();
+}
+function workoutTypeLabel(type){
+  const map = { treinoA:'Treino A — Inferior (quadríceps)', treinoB:'Treino B — Superior (costas + peito)', treinoC:'Treino C — Inferior (posterior/glúteo)', treinoD:'Treino D — Superior (ombro + braço)', descanso:'Descanso' };
+  return map[type] || 'nenhum ainda';
+}
+
+let openInstrucoes = {};
+function toggleInstrucao(exId){
+  openInstrucoes[exId] = !openInstrucoes[exId];
+  renderWorkoutArea();
+}
+function defaultSet(exDef){
+  if(exDef.campos==='pranchaglu'){
+    const gluPadrao = (typeof exDef.reps==='string' && exDef.reps.includes('/')) ? exDef.reps.split('/')[1].trim() : '';
+    return { completa:true, tempo:'', gluReps:gluPadrao, done:false };
+  }
+  if(exDef.campos==='check'){
+    return { done:false };
+  }
+  return { peso:'', reps: typeof exDef.reps==='number' ? exDef.reps : '', done:false, manualPeso:false };
+}
+function maxFieldForExercise(exId, field, excludeKey){
+  let max = 0;
+  Object.entries(DATA.logs).forEach(([key,log])=>{
+    if(excludeKey && key===excludeKey) return;
+    const data = log.exercises && log.exercises[exId];
+    if(!data) return;
+    data.sets.forEach(s=>{ const v = parseFloat(s[field])||0; if(v>max) max=v; });
+  });
+  return max;
+}
+function maxPesoForExercise(exId){
+  return maxFieldForExercise(exId, 'peso');
+}
+const MIN_REPS_PARA_RECORDE = 8;
+function maxPesoValidoForExercise(exId, excludeKey){
+  let max = 0;
+  Object.entries(DATA.logs).forEach(([key,log])=>{
+    if(excludeKey && key===excludeKey) return;
+    const data = log.exercises && log.exercises[exId];
+    if(!data) return;
+    (data.sets||[]).forEach(s=>{
+      const peso = parseFloat(s && s.peso)||0;
+      const reps = parseFloat(s && s.reps)||0;
+      if(peso>0 && reps>=MIN_REPS_PARA_RECORDE && peso>max) max=peso;
+    });
+  });
+  return max;
+}
+function lastPesoForExercise(exId, excludeKey){
+  let lastKey = null, lastVal = null;
+  Object.entries(DATA.logs).forEach(([key,log])=>{
+    if(excludeKey && key===excludeKey) return;
+    const data = log.exercises && log.exercises[exId];
+    if(!data) return;
+    const sets = (data.sets||[]).filter(s=>s && s.peso);
+    if(!sets.length) return;
+    if(!lastKey || key>lastKey){
+      lastKey = key;
+      lastVal = Math.max(...sets.map(s=>parseFloat(s.peso)||0));
+    }
+  });
+  return lastVal;
+}
+function lastPesoForExtraName(nome, excludeKey){
+  let lastKey = null, lastVal = null;
+  Object.entries(DATA.logs).forEach(([key,log])=>{
+    if(excludeKey && key===excludeKey) return;
+    (log.extraExercises||[]).forEach(ex=>{
+      if(ex.nome!==nome) return;
+      const sets = (ex.sets||[]).filter(s=>s && s.peso);
+      if(!sets.length) return;
+      if(!lastKey || key>lastKey){
+        lastKey = key;
+        lastVal = Math.max(...sets.map(s=>parseFloat(s.peso)||0));
+      }
+    });
+  });
+  return lastVal;
+}
+
+/* ====================== EXERCÍCIOS EXTRAS (fora do plano do dia) ====================== */
+function renderExtraExercises(log){
+  log.extraExercises = log.extraExercises || [];
+  let h = `<div class="exercise" style="margin-top:4px;">
+    <div class="ex-title"><span>➕ Exercícios extras de hoje</span></div>
+    <div class="ex-meta">Fez algo fora do treino planejado (ex: dorsal num dia de perna)? Adicione aqui.</div>`;
+  log.extraExercises.forEach(ex=>{
+    const doneCount = ex.sets.filter(s=>s.done).length;
+    const allDone = ex.sets.length>0 && doneCount===ex.sets.length;
+    h += `<div class="exercise ${allDone?'exercise-done':''}" style="margin-top:8px;">
+      <div class="ex-title"><span>${ex.nome}</span>${allDone?'<span class="ex-done-badge">🏋🏽‍♀️ Finalizado</span>':''}<button class="fi-del" onclick="removeExtraExercise('${ex.id}')">✕</button></div>
+      <div class="sets">`;
+    ex.sets.forEach((s,i)=>{
+      h += `<div class="set-row">
+        <div class="set-idx">${i+1}</div>
+        <input type="number" id="pesoExtra-${ex.id}-${i}" placeholder="kg" value="${s.peso}" oninput="setExtraSetField('${ex.id}',${i},'peso',this.value)">
+        <input type="number" placeholder="reps" value="${s.reps}" oninput="setExtraSetField('${ex.id}',${i},'reps',this.value)">
+        <div class="ok ${s.done?'done':''}" onclick="toggleExtraSetDone('${ex.id}',${i})">${s.done?'✓':''}</div>
+        <button class="fi-del" onclick="removeExtraSet('${ex.id}',${i})">✕</button>
+      </div>`;
+    });
+    h += `</div><button class="ex-skip-btn" onclick="addExtraSet('${ex.id}')">+ série</button></div>`;
+  });
+  h += `<div class="row" style="margin-top:8px;">
+    <div><label>Grupo muscular</label>
+      <select id="extraExGrupo" onchange="fillExtraExOptions()">
+        <option value="">Selecione...</option>
+        ${Object.keys(PLAN.bancoExercicios).map(g=>`<option value="${g}">${g}</option>`).join('')}
+      </select>
+    </div>
+    <div><label>Exercício</label>
+      <select id="extraExNome" onchange="toggleExtraExOutro()"><option value="">Selecione o grupo primeiro</option></select>
+    </div>
+  </div>
+  <input type="text" id="extraExOutro" placeholder="Nome do exercício..." style="display:none; margin-top:6px;">
+  <button class="chip primary" style="margin-top:8px;" onclick="addExtraExercise()">+ Adicionar exercício extra</button>
+  </div>`;
+  return h;
+}
+function fillExtraExOptions(){
+  const grupo = document.getElementById('extraExGrupo').value;
+  const sel = document.getElementById('extraExNome');
+  const opts = PLAN.bancoExercicios[grupo] || [];
+  sel.innerHTML = '<option value="">Selecione...</option>'
+    + opts.map(o=>`<option value="${o}">${o}</option>`).join('')
+    + '<option value="__outro__">Outro (digitar nome)</option>';
+  document.getElementById('extraExOutro').style.display = 'none';
+}
+function toggleExtraExOutro(){
+  const sel = document.getElementById('extraExNome');
+  document.getElementById('extraExOutro').style.display = sel.value==='__outro__' ? 'block' : 'none';
+}
+function addExtraExercise(){
+  const sel = document.getElementById('extraExNome');
+  let nome = sel ? sel.value : '';
+  if(nome==='__outro__') nome = document.getElementById('extraExOutro').value.trim();
+  if(!nome) return;
+  const log = getLog();
+  log.extraExercises = log.extraExercises || [];
+  const suggested = lastPesoForExtraName(nome, todayKey());
+  log.extraExercises.push({ id:'extra_'+Date.now(), nome, sets:[{peso: suggested!=null?String(suggested):'', reps:'', done:false, manualPeso:false}] });
+  saveData();
+  renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function removeExtraExercise(id){
+  const log = getLog();
+  log.extraExercises = (log.extraExercises||[]).filter(e=>e.id!==id);
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function addExtraSet(id){
+  const log = getLog();
+  const ex = (log.extraExercises||[]).find(e=>e.id===id);
+  if(!ex) return;
+  ex.sets.push({peso:'',reps:'',done:false,manualPeso:false});
+  saveData(); renderWorkoutArea();
+}
+function removeExtraSet(id, idx){
+  const log = getLog();
+  const ex = (log.extraExercises||[]).find(e=>e.id===id);
+  if(!ex) return;
+  ex.sets.splice(idx,1);
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function setExtraSetField(id, idx, field, val){
+  const log = getLog();
+  const ex = (log.extraExercises||[]).find(e=>e.id===id);
+  if(!ex) return;
+  if(!ex.sets[idx]) ex.sets[idx] = {peso:'',reps:'',done:false,manualPeso:false};
+  ex.sets[idx][field] = val;
+  if(field==='peso'){
+    ex.sets[idx].manualPeso = true;
+    for(let i=idx+1;i<ex.sets.length;i++){
+      if(!ex.sets[i]) ex.sets[i] = {peso:'',reps:'',done:false,manualPeso:false};
+      if(!ex.sets[i].manualPeso){
+        ex.sets[i].peso = val;
+        const inp = document.getElementById(`pesoExtra-${id}-${i}`);
+        if(inp) inp.value = val;
+      }
+    }
+  }
+  saveData(); renderTreinoResumoHoje();
+}
+function toggleExtraSetDone(id, idx){
+  const log = getLog();
+  const ex = (log.extraExercises||[]).find(e=>e.id===id);
+  if(!ex || !ex.sets[idx]) return;
+  ex.sets[idx].done = !ex.sets[idx].done;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+  if(ex.sets[idx].done) startRestTimer();
+}
+function exerciseRow(exId, exDef, storeObj, kind){
+  // kind: 'carga' (sets com peso/reps) ou 'casa' (checklist)
+  const data = storeObj[exId] || (storeObj[exId] = { nome: exDef.nome, sub:'', sets:[] });
+  const n = kind==='carga' ? exDef.series : 1;
+  let doneCount = 0;
+  for(let i=0;i<n;i++){ if(data.sets[i] && data.sets[i].done) doneCount++; }
+  const allDone = n>0 && doneCount===n;
+  const skipped = !!data.skip;
+  let html = `<div class="exercise ${allDone?'exercise-done':''} ${skipped?'exercise-skipped':''}" id="exrow-${exId}">
+    <div class="ex-title"><span>${data.sub || exDef.nome}</span>${allDone?'<span class="ex-done-badge">🏋🏽‍♀️ Finalizado</span>':''}${skipped?'<span class="ex-skip-badge">Pulado hoje</span>':''}</div>
+    <div class="ex-meta">${exDef.series ? exDef.series+'x'+exDef.reps : exDef.desc||''}</div>`;
+  if(exDef.obs) html += `<div class="ex-obs">⚠️ ${exDef.obs}</div>`;
+  if(exDef.instrucao){
+    const openInst = !!openInstrucoes[exId];
+    html += `<button class="ex-skip-btn" style="margin-top:6px;" onclick="toggleInstrucao('${exId}')">${openInst?'▾':'▸'} ℹ️ Como fazer</button>`;
+    if(openInst) html += `<div class="muted" style="margin-top:6px; font-size:12px; line-height:1.5;">${exDef.instrucao}</div>`;
+  }
+  if(skipped){
+    html += `<button class="ex-skip-btn" onclick="setExerciseSkip('${exId}','${kind}',false)">↩ Desfazer (vou fazer este exercício)</button>`;
+    html += `</div>`;
+    return html;
+  }
+  if(exDef.alternativas){
+    html += `<select onchange="setSub('${exId}','${kind}',this.value)" style="margin-top:8px;">
+      <option value="">Substituir exercício (se necessário)...</option>`;
+    exDef.alternativas.forEach(alt=>{
+      html += `<option value="${alt}" ${data.sub===alt?'selected':''}>${alt}</option>`;
+    });
+    html += `</select>`;
+  }
+  if(kind==='carga' && exDef.campos==='check'){
+    const s = data.sets[0] || defaultSet(exDef);
+    html += `<div class="sets"><div class="set-row">
+      <div class="ok ${s.done?'done':''}" onclick="toggleSetDone('${exId}','${kind}',0)" style="width:38px;">${s.done?'✓':''}</div>
+      <span style="font-size:13px; color:var(--muted);">Feito</span>
+    </div></div>`;
+  } else if(kind==='carga' && exDef.campos==='pranchaglu'){
+    const tk = todayKey();
+    const prTempoHist = maxFieldForExercise(exId, 'tempo', tk);
+    const prTempoToday = maxFieldForExercise(exId, 'tempo');
+    const tempoBeatsHistory = prTempoToday > prTempoHist;
+    let tempoTrophyGiven = false;
+    html += `<div class="sets">`;
+    for(let i=0;i<n;i++){
+      const s = data.sets[i] || defaultSet(exDef);
+      const tempo = parseFloat(s.tempo)||0;
+      const isTopToday = tempo>0 && prTempoToday>0 && tempo>=prTempoToday;
+      const isRecord = tempoBeatsHistory && isTopToday && !tempoTrophyGiven;
+      if(isRecord) tempoTrophyGiven = true;
+      const isTie = !isRecord && isTopToday;
+      const stopwatchOn = corridaPlankWatch && corridaPlankWatch.exId===exId && corridaPlankWatch.idx===i;
+      html += `<div class="set-row" style="flex-wrap:wrap;">
+        <div class="set-idx">${i+1}</div>
+        <label style="display:flex; align-items:center; gap:4px; font-size:11px; flex:none; color:var(--muted);" title="Prancha completa = apoiando só nos pés, sem o joelho no chão"><input type="checkbox" style="width:auto;" ${s.completa!==false?'checked':''} onchange="setSetField('${exId}','${kind}',${i},'completa',this.checked)">Prancha completa</label>
+        <input type="number" id="tempo-${exId}-${i}" placeholder="seg. prancha" value="${s.tempo}" oninput="setSetField('${exId}','${kind}',${i},'tempo',this.value)">
+        <button class="ex-skip-btn" style="flex:none; padding:6px 8px;" onclick="togglePlankWatch('${exId}',${i})">${stopwatchOn?'⏹ Parar':'⏱ Cronômetro'}</button>
+        <input type="number" placeholder="reps glúteo" value="${s.gluReps}" oninput="setSetField('${exId}','${kind}',${i},'gluReps',this.value)">
+        <div class="ok ${s.done?'done':''}" onclick="toggleSetDone('${exId}','${kind}',${i})">${s.done?'✓':''}</div>
+        ${isRecord ? `<span title="Novo recorde de tempo de prancha!" style="font-size:16px;">🏆</span>` : isTie ? `<span title="Igualou o melhor tempo de hoje" style="font-size:16px;">✅</span>` : ''}
+      </div>`;
+    }
+    html += `</div>`;
+  } else if(kind==='carga'){
+    const tk = todayKey();
+    if(!data.sets.some(s=>s && s.peso)){
+      const suggested = lastPesoForExercise(exId, tk);
+      if(suggested!=null){
+        for(let i=0;i<n;i++){
+          if(!data.sets[i]) data.sets[i] = defaultSet(exDef);
+          if(!data.sets[i].peso) data.sets[i].peso = String(suggested);
+        }
+        saveData();
+      }
+    }
+    const prHist = maxPesoValidoForExercise(exId, tk);
+    const prToday = maxPesoValidoForExercise(exId);
+    const pesoBeatsHistory = prToday > prHist;
+    let pesoTrophyGiven = false;
+    html += `<div class="sets">`;
+    for(let i=0;i<n;i++){
+      const s = data.sets[i] || defaultSet(exDef);
+      const peso = parseFloat(s.peso)||0;
+      const repsOk = (parseFloat(s.reps)||0) >= MIN_REPS_PARA_RECORDE;
+      const isTopToday = peso>0 && repsOk && prToday>0 && peso>=prToday;
+      const isRecord = pesoBeatsHistory && isTopToday && !pesoTrophyGiven;
+      if(isRecord) pesoTrophyGiven = true;
+      const isTie = !isRecord && isTopToday;
+      html += `<div class="set-row">
+        <div class="set-idx">${i+1}</div>
+        <input type="number" id="peso-${exId}-${i}" placeholder="kg" value="${s.peso}" oninput="setSetField('${exId}','${kind}',${i},'peso',this.value)">
+        <input type="number" placeholder="reps" value="${s.reps}" oninput="setSetField('${exId}','${kind}',${i},'reps',this.value)">
+        <div class="ok ${s.done?'done':''}" onclick="toggleSetDone('${exId}','${kind}',${i})">${s.done?'✓':''}</div>
+        ${isRecord ? `<span title="Novo recorde pessoal!" style="font-size:16px;">🏆</span>` : isTie ? `<span title="Igualou o melhor peso de hoje" style="font-size:16px;">✅</span>` : ''}
+      </div>`;
+    }
+    html += `</div>`;
+  } else if(kind==='casa'){
+    const s = data.sets[0] || {done:false};
+    html += `<div class="sets"><div class="set-row">
+      <div class="ok ${s.done?'done':''}" onclick="toggleSetDone('${exId}','${kind}',0)" style="width:38px;">${s.done?'✓':''}</div>
+      <span style="font-size:13px; color:var(--muted);">Feito</span>
+    </div></div>`;
+  }
+  html += `<button class="ex-skip-btn" onclick="setExerciseSkip('${exId}','${kind}',true)">⏭ Pular este exercício hoje</button>`;
+  html += `</div>`;
+  return html;
+}
+
+function setSub(exId, kind, alt){
+  const log = getLog();
+  const store = kind==='carga' ? log.exercises : log.treinoCasa;
+  const exDef = (kind==='carga'?PLAN[log.workoutType]:PLAN.treinoCasa).find(e=> (e.id||e.nome)===exId);
+  if(!store[exId]) store[exId] = { nome: exDef.nome, sub:'', sets:[] };
+  store[exId].sub = alt;
+  saveData(); renderWorkoutArea();
+}
+function setSetField(exId, kind, idx, field, val){
+  const log = getLog();
+  const store = kind==='carga' ? log.exercises : log.treinoCasa;
+  const exDef = kind==='carga' ? PLAN[log.workoutType].find(e=>(e.id||e.nome)===exId) : null;
+  if(!store[exId].sets[idx]) store[exId].sets[idx] = exDef ? defaultSet(exDef) : {peso:'',reps:'',done:false,manualPeso:false};
+  store[exId].sets[idx][field] = val;
+  if(field==='peso' && kind==='carga'){
+    store[exId].sets[idx].manualPeso = true;
+    const n = exDef ? exDef.series : store[exId].sets.length;
+    for(let i=idx+1;i<n;i++){
+      if(!store[exId].sets[i]) store[exId].sets[i] = defaultSet(exDef);
+      if(!store[exId].sets[i].manualPeso){
+        store[exId].sets[i].peso = val;
+        const inp = document.getElementById(`peso-${exId}-${i}`);
+        if(inp) inp.value = val;
+      }
+    }
+  }
+  saveData(); renderTreinoResumoHoje();
+}
+function toggleSetDone(exId, kind, idx){
+  const log = getLog();
+  const store = kind==='carga' ? log.exercises : log.treinoCasa;
+  const exDef = kind==='carga' ? PLAN[log.workoutType].find(e=>(e.id||e.nome)===exId) : null;
+  if(!store[exId].sets[idx]) store[exId].sets[idx] = exDef ? defaultSet(exDef) : {peso:'',reps:'',done:false};
+  const wasDone = store[exId].sets[idx].done;
+  store[exId].sets[idx].done = !wasDone;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+  if(!wasDone) startRestTimer();
+  const n = kind==='carga' ? (exDef?exDef.series:store[exId].sets.length) : 1;
+  const doneCount = store[exId].sets.slice(0,n).filter(s=>s && s.done).length;
+  if(doneCount===n) autoAdvanceFrom(exId);
+}
+function setExerciseSkip(exId, kind, skip){
+  const log = getLog();
+  const store = kind==='carga' ? log.exercises : log.treinoCasa;
+  if(!store[exId]) store[exId] = { nome:'', sub:'', sets:[] };
+  store[exId].skip = skip;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+  if(skip) autoAdvanceFrom(exId);
+}
+function autoAdvanceFrom(exId){
+  setTimeout(()=>{
+    const cur = document.getElementById('exrow-'+exId);
+    if(!cur) return;
+    let next = cur.nextElementSibling;
+    while(next && !next.classList.contains('exercise')) next = next.nextElementSibling;
+    if(next) next.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 350);
+}
+function setKcalTreino(val){
+  const log = getLog();
+  log.kcalTreino = val ? parseFloat(val) : null;
+  saveData(); renderTreinoResumoHoje();
+}
+
+/* ====================== CRONÔMETRO DE PRANCHA ====================== */
+let corridaPlankWatch = null; // {exId, idx, kind, startedAt, interval}
+function togglePlankWatch(exId, idx, kind){
+  kind = kind || 'carga';
+  if(corridaPlankWatch && corridaPlankWatch.exId===exId && corridaPlankWatch.idx===idx){
+    clearInterval(corridaPlankWatch.interval);
+    corridaPlankWatch = null;
+    renderWorkoutArea();
+    return;
+  }
+  if(corridaPlankWatch) clearInterval(corridaPlankWatch.interval);
+  const startedAt = Date.now();
+  corridaPlankWatch = { exId, idx, kind, startedAt, interval: null };
+  corridaPlankWatch.interval = setInterval(()=>{
+    const secs = Math.round((Date.now()-startedAt)/1000);
+    setSetField(exId, kind, idx, 'tempo', String(secs));
+    const inp = document.getElementById(`tempo-${exId}-${idx}`);
+    if(inp) inp.value = secs;
+  }, 1000);
+  renderWorkoutArea();
+}
+
+/* ====================== TIMER DE DESCANSO ====================== */
+let restInterval = null;
+let restRemaining = 0;
+let restDefault = 60;
+function startRestTimer(seconds){
+  if(restInterval) clearInterval(restInterval);
+  restRemaining = seconds!=null ? seconds : restDefault;
+  renderRestTimer();
+  restInterval = setInterval(()=>{
+    restRemaining--;
+    if(restRemaining<=0){
+      clearInterval(restInterval); restInterval=null; restRemaining=0;
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    }
+    renderRestTimer();
+  },1000);
+}
+function adjustRest(delta){
+  restRemaining = Math.max(0, restRemaining+delta);
+  renderRestTimer();
+}
+function stopRestTimer(){
+  if(restInterval){ clearInterval(restInterval); restInterval=null; }
+  restRemaining = 0;
+  renderRestTimer();
+}
+function renderRestTimer(){
+  const bar = document.getElementById('restTimerBar');
+  if(!bar) return;
+  if(restRemaining<=0 && !restInterval){ bar.style.display='none'; bar.className='rest-bar'; return; }
+  bar.style.display='flex';
+  const mm = String(Math.floor(restRemaining/60)).padStart(2,'0');
+  const ss = String(restRemaining%60).padStart(2,'0');
+  const finished = restRemaining<=0;
+  bar.className = 'rest-bar' + (finished?' done':'');
+  bar.innerHTML = `<div>⏱ Descanso<br><span class="rest-time">${finished?'Pronto!':mm+':'+ss}</span></div>
+    <div class="rest-actions">
+      <button onclick="adjustRest(15)">+15s</button>
+      <button onclick="adjustRest(-15)">-15s</button>
+      <button onclick="stopRestTimer()">Pular</button>
+    </div>`;
+}
+
+function startTreinoSessao(){
+  const log = getLog();
+  log.treinoInicio = Date.now();
+  log.treinoFim = null;
+  log.treinoFinalizado = false;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function finishTreinoSessao(){
+  const log = getLog();
+  if(!log.treinoInicio) log.treinoInicio = Date.now();
+  log.treinoFim = Date.now();
+  log.treinoFinalizado = true;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function resetTreinoSessao(){
+  if(!confirm('Apagar o registro de início/fim deste treino?')) return;
+  const log = getLog();
+  log.treinoInicio = null; log.treinoFim = null; log.treinoFinalizado = false;
+  saveData(); renderWorkoutArea(); renderTreinoResumoHoje();
+}
+function treinoSessaoHtml(log){
+  const fmt = ts => new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  if(log.treinoFinalizado && log.treinoInicio && log.treinoFim){
+    const minutos = Math.round((log.treinoFim - log.treinoInicio)/60000);
+    return `<div class="row" style="margin-top:10px; align-items:center;">
+      <div style="flex:1;"><span class="ex-done-badge">🏋🏽‍♀️ Treino realizado</span> <span class="muted">${fmt(log.treinoInicio)} → ${fmt(log.treinoFim)} (${minutos} min)</span></div>
+      <button class="ex-skip-btn" onclick="resetTreinoSessao()">↩ Desfazer</button>
+    </div>`;
+  }
+  if(log.treinoInicio){
+    return `<div class="row" style="margin-top:10px; align-items:center;">
+      <div class="muted" style="flex:1;">Treino iniciado às ${fmt(log.treinoInicio)}</div>
+      <button class="chip primary" onclick="finishTreinoSessao()">🏁 Finalizar treino</button>
+    </div>`;
+  }
+  return `<div class="row" style="margin-top:10px;">
+    <button class="chip primary" onclick="startTreinoSessao()">▶ Iniciar treino</button>
+    <button class="chip" onclick="finishTreinoSessao()">✓ Marcar como realizado</button>
+  </div>`;
+}
+function treinoSessionStats(type, log){
+  const list = (PLAN[type] || []).filter(ex=>ex.campos!=='check');
+  let totalSets=0, doneSets=0, totalKg=0;
+  list.forEach(ex=>{
+    const data = (log.exercises||{})[ex.id];
+    if(data && data.skip) return;
+    for(let i=0;i<ex.series;i++){
+      totalSets++;
+      const s = data && data.sets[i];
+      if(s && s.done){ doneSets++; if(s.peso) totalKg += parseFloat(s.peso)||0; }
+    }
+  });
+  (log.extraExercises||[]).forEach(ex=>{
+    ex.sets.forEach(s=>{
+      totalSets++;
+      if(s.done){ doneSets++; if(s.peso) totalKg += parseFloat(s.peso)||0; }
+    });
+  });
+  return { totalSets, doneSets, totalKg };
+}
+function renderWorkoutArea(){
+  const log = getLog();
+  document.getElementById('workoutType').value = log.workoutType || '';
+  const area = document.getElementById('workoutArea');
+  const progressEl = document.getElementById('treinoProgressBar');
+  progressEl.innerHTML = '';
+  if(log.workoutType==='treinoA' || log.workoutType==='treinoB' || log.workoutType==='treinoC' || log.workoutType==='treinoD'){
+    log.exercises = log.exercises || {};
+    log.extraExercises = log.extraExercises || [];
+    let h='';
+    const planList = PLAN[log.workoutType];
+    const mainList = planList.filter(ex=>ex.campos!=='pranchaglu' && ex.campos!=='check');
+    const tailList = planList.filter(ex=>ex.campos==='pranchaglu' || ex.campos==='check');
+    mainList.forEach(ex=> h += exerciseRow(ex.id, ex, log.exercises, 'carga'));
+    h += renderExtraExercises(log);
+    tailList.forEach(ex=> h += exerciseRow(ex.id, ex, log.exercises, 'carga'));
+    area.innerHTML = h;
+    const stats = treinoSessionStats(log.workoutType, log);
+    const pct = stats.totalSets>0 ? Math.round(stats.doneSets/stats.totalSets*100) : 0;
+    progressEl.innerHTML = `<div class="daily-total" style="margin-bottom:10px;">
+      <div class="dt-kcal" style="font-size:18px;">💪 ${stats.doneSets}/${stats.totalSets} <span class="dt-meta">séries concluídas</span></div>
+      <div class="dt-bar"><div class="dt-bar-fill" style="width:${pct}%"></div></div>
+      <div class="dt-status">${pct>=100?'Treino completo! 🎉':pct+'% feito'}</div>
+      <div class="dt-macros">Carga total levantada: ${stats.totalKg.toFixed(0)} kg somados</div>
+      <div class="row" style="margin-top:10px; text-align:left;">
+        <div><label>🔥 Kcal estimadas (relógio/app) — registre depois do treino</label><input type="number" value="${log.kcalTreino||''}" oninput="setKcalTreino(this.value)"></div>
+      </div>
+      ${treinoSessaoHtml(log)}
+    </div>`;
+  } else if(log.workoutType==='descanso'){
+    area.innerHTML = `<p class="muted">Dia de descanso — sem problema, descanso também é parte do plano.</p>`;
+  } else {
+    area.innerHTML = '';
+  }
+}
+function setCorridaField(field, val){
+  const log = getLog();
+  log.corrida = log.corrida || {};
+  log.corrida[field] = val;
+  saveData(); renderTreinoResumoHoje();
+}
+
+/* ====================== TAB CARDIO (gamificado) ====================== */
+function weekDatesRange(weeksAgo){
+  weeksAgo = weeksAgo || 0;
+  const now = new Date(); now.setDate(now.getDate()-7*weeksAgo);
+  const day = now.getDay();
+  const diffToMonday = (day===0 ? -6 : 1-day);
+  const monday = new Date(now); monday.setDate(now.getDate()+diffToMonday);
+  const dates = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    dates.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+  }
+  return dates;
+}
+function cardioWeekStats(weeksAgo){
+  const dates = weekDatesRange(weeksAgo);
+  let sessions=0, km=0, kcal=0, tempo=0;
+  dates.forEach(dk=>{
+    const log = DATA.logs[dk];
+    if(log && log.workoutType==='corrida' && log.corrida){
+      sessions++;
+      km += Math.max(parseFloat(log.corrida.kmRelogio)||0, parseFloat(log.corrida.kmMaquina)||0);
+      kcal += Math.max(parseFloat(log.corrida.kcalRelogio)||0, parseFloat(log.corrida.kcalMaquina)||0);
+      tempo += parseFloat(log.corrida.tempo)||0;
+    }
+  });
+  return { sessions, km, kcal, tempo };
+}
+function cardioWeekSummaryHtml(){
+  const atual = cardioWeekStats(0);
+  const passada = cardioWeekStats(1);
+  return `<div class="stat-grid">
+      <div class="stat"><div class="v">${atual.sessions}</div><div class="l">sessões — esta semana</div></div>
+      <div class="stat"><div class="v">${passada.sessions}</div><div class="l">sessões — semana passada</div></div>
+      <div class="stat"><div class="v">${atual.km.toFixed(1)}km</div><div class="l">km — esta semana</div></div>
+      <div class="stat"><div class="v">${passada.km.toFixed(1)}km</div><div class="l">km — semana passada</div></div>
+      <div class="stat"><div class="v">${atual.kcal.toFixed(0)}</div><div class="l">kcal — esta semana</div></div>
+      <div class="stat"><div class="v">${passada.kcal.toFixed(0)}</div><div class="l">kcal — semana passada</div></div>
+      <div class="stat"><div class="v">${atual.tempo.toFixed(0)}min</div><div class="l">tempo — esta semana</div></div>
+      <div class="stat"><div class="v">${passada.tempo.toFixed(0)}min</div><div class="l">tempo — semana passada</div></div>
+    </div>`;
+}
+function isLastCardioOfWeek(){
+  const idxs = PLAN.grade.map((g,i)=>g.tipo==='corrida'?i:-1).filter(i=>i>=0);
+  if(!idxs.length) return false;
+  return new Date().getDay() === Math.max(...idxs);
+}
+function getISOWeekNumber(d){
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  d.setUTCDate(d.getDate() + 4 - (d.getUTCDay()||7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d-yearStart)/86400000)+1)/7);
+}
+function cardioChallengeToday(){
+  const week = getISOWeekNumber(new Date());
+  const cfg = corridaConfig();
+  const tipos = [
+    { id:'bloco', texto:`Tenta fazer +1 bloco do que o seu padrão hoje (${cfg.blocos+1} no total, em vez de ${cfg.blocos}).` },
+    { id:'velTrote', texto:`Tenta o trote ${(cfg.troteVel+0.5).toFixed(1)} km/h hoje, 0.5 km/h mais rápido que o normal (${cfg.troteVel} km/h).` },
+    { id:'recCaminhada', texto:`Tenta encurtar a caminhada de recuperação em 15s hoje (de ${cfg.caminhada}s pra ${Math.max(15,cfg.caminhada-15)}s).` },
+    { id:'inclinacao', texto:`Tenta adicionar 1% de inclinação no trote hoje (preencha o campo "Inclinação" abaixo).` }
+  ];
+  return tipos[week % tipos.length];
+}
+function cardioGameBarHtml(){
+  const target = PLAN.grade.filter(g=>g.tipo==='corrida').length;
+  const week = weekDatesRange();
+  const done = week.filter(dk=> DATA.logs[dk] && DATA.logs[dk].workoutType==='corrida').length;
+  const totalAllTime = Object.values(DATA.logs).filter(l=>l.workoutType==='corrida').length;
+  const pct = target>0 ? Math.min(100, Math.round(done/target*100)) : 0;
+  return `<div class="daily-total" style="margin-bottom:4px;">
+    <div class="dt-kcal" style="font-size:20px;">🏃 ${done}/${target} <span class="dt-meta">cardios essa semana</span></div>
+    <div class="dt-bar"><div class="dt-bar-fill" style="width:${pct}%"></div></div>
+    <div class="dt-status">${pct>=100?'Meta da semana batida! 🎉':done+' de '+target+' feitos'}</div>
+    <div class="dt-macros">Total de cardios registrados: ${totalAllTime}</div>
+  </div>`;
+}
+function cardioRecordsHtml(){
+  let maiorKm=0, maisKcal=0, maiorTempo=0, maisBlocos=0;
+  Object.values(DATA.logs).forEach(l=>{
+    if(l.workoutType!=='corrida' || !l.corrida) return;
+    const c = l.corrida;
+    const km = Math.max(parseFloat(c.kmRelogio)||0, parseFloat(c.kmMaquina)||0);
+    const kcal = Math.max(parseFloat(c.kcalRelogio)||0, parseFloat(c.kcalMaquina)||0);
+    if(km>maiorKm) maiorKm=km;
+    if(kcal>maisKcal) maisKcal=kcal;
+    if((parseFloat(c.tempo)||0)>maiorTempo) maiorTempo=parseFloat(c.tempo)||0;
+    if((c.blocosFeitos||0)>maisBlocos) maisBlocos=c.blocosFeitos||0;
+  });
+  if(!maiorKm && !maisKcal && !maiorTempo && !maisBlocos) return `<p class="muted">Sem recordes ainda — comece a registrar!</p>`;
+  return `<div class="stat-grid">
+    <div class="stat"><div class="v">${maiorKm.toFixed(2)}</div><div class="l">maior km</div></div>
+    <div class="stat"><div class="v">${maisKcal.toFixed(0)}</div><div class="l">mais kcal</div></div>
+    <div class="stat"><div class="v">${maiorTempo.toFixed(0)}min</div><div class="l">mais tempo</div></div>
+    <div class="stat"><div class="v">${maisBlocos}</div><div class="l">mais blocos</div></div>
+  </div>`;
+}
+function renderCardioTab(){
+  const gameBarEl = document.getElementById('cardioGameBar');
+  const recordsEl = document.getElementById('cardioRecords');
+  const startArea = document.getElementById('cardioStartArea');
+  if(!gameBarEl || !recordsEl || !startArea) return;
+  gameBarEl.innerHTML = cardioGameBarHtml();
+  recordsEl.innerHTML = cardioRecordsHtml();
+  const weekSummaryEl = document.getElementById('cardioWeekSummary');
+  if(weekSummaryEl) weekSummaryEl.innerHTML = cardioWeekSummaryHtml();
+  renderChartCardioEvol();
+  const challengeCard = document.getElementById('cardioChallengeCard');
+  const challengeEl = document.getElementById('cardioChallenge');
+  if(challengeCard && challengeEl){
+    if(isLastCardioOfWeek()){
+      challengeCard.style.display = 'block';
+      const desafio = cardioChallengeToday();
+      challengeEl.innerHTML = `<p>${desafio.texto}</p><p class="muted" style="margin-top:6px;">Último cardio da semana — topa se desafiar um pouco hoje? Totalmente opcional, sem culpa se preferir manter o padrão.</p>`;
+    } else {
+      challengeCard.style.display = 'none';
+    }
+  }
+  const log = getLog();
+  if(log.workoutType !== 'corrida'){
+    startArea.innerHTML = `<p class="muted">Hoje seu treino registrado é "${workoutTypeLabel(log.workoutType)}".</p>
+      <button class="chip primary" onclick="setWorkoutType('corrida')">🏃 Marcar hoje como dia de Cardio</button>`;
+    return;
+  }
+  log.corrida = log.corrida || {};
+  const c = log.corrida;
+  const cfg = corridaConfig();
+  startArea.innerHTML = `
+    <h2 style="margin-top:0;">✅ Cardio de hoje</h2>
+    <label>Equipamento</label>
+    <select onchange="setCorridaField('equipamento',this.value)">
+      <option value="">Selecione...</option>
+      <option value="Esteira" ${c.equipamento==='Esteira'?'selected':''}>Esteira</option>
+      <option value="Bicicleta" ${c.equipamento==='Bicicleta'?'selected':''}>Bicicleta</option>
+      <option value="Escada" ${c.equipamento==='Escada'?'selected':''}>Escada</option>
+    </select>
+    <label style="margin-top:8px;">Modo</label>
+    <select onchange="setCorridaField('modo',this.value)">
+      <option value="">Selecione...</option>
+      <option value="Caminhada" ${c.modo==='Caminhada'?'selected':''}>Caminhada</option>
+      <option value="Intervalado" ${c.modo==='Intervalado'?'selected':''}>Intervalado (trote/caminhada)</option>
+      <option value="Corrida" ${c.modo==='Corrida'?'selected':''}>Corrida contínua</option>
+    </select>
+    <div class="row" style="margin-top:8px;">
+      <div><label>Inclinação (%)</label><input type="number" step="0.5" value="${c.inclinacao||''}" oninput="setCorridaField('inclinacao',this.value)"></div>
+    </div>
+    <div class="exercise" style="margin-top:10px;">
+      <div class="ex-title"><span>⏱ Timer intervalado (trote/caminhada)</span></div>
+      <p class="muted" style="margin-top:4px;">Tudo editável antes ou durante o treino — inclusive a velocidade de cada etapa.</p>
+      <div class="row" style="margin-top:8px;">
+        <div><label>Aquecimento (min)</label><input type="number" value="${cfg.aquecimento/60}" onchange="setCorridaConfig('aquecimento', this.value*60)"></div>
+        <div><label>Vel. aquecimento (km/h)</label><input type="number" step="0.5" value="${cfg.aquecimentoVel}" onchange="setCorridaConfig('aquecimentoVel', this.value)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Trote (s)</label><input type="number" value="${cfg.trote}" onchange="setCorridaConfig('trote', this.value)"></div>
+        <div><label>Vel. trote (km/h)</label><input type="number" step="0.5" value="${cfg.troteVel}" onchange="setCorridaConfig('troteVel', this.value)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Caminhada (s)</label><input type="number" value="${cfg.caminhada}" onchange="setCorridaConfig('caminhada', this.value)"></div>
+        <div><label>Vel. caminhada (km/h)</label><input type="number" step="0.5" value="${cfg.caminhadaVel}" onchange="setCorridaConfig('caminhadaVel', this.value)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Blocos</label><input type="number" value="${cfg.blocos}" onchange="setCorridaConfig('blocos', this.value)"></div>
+        <div><label>Desaceleração (min)</label><input type="number" value="${cfg.desaceleracao/60}" onchange="setCorridaConfig('desaceleracao', this.value*60)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Vel. desaceleração (km/h)</label><input type="number" step="0.5" value="${cfg.desaceleracaoVel}" onchange="setCorridaConfig('desaceleracaoVel', this.value)"></div>
+        <div><label>Som/voz do treinador</label>
+          <select onchange="setCorridaConfig('vozAtiva', this.value)">
+            <option value="1" ${cfg.vozAtiva!=='0'?'selected':''}>Ativado</option>
+            <option value="0" ${cfg.vozAtiva==='0'?'selected':''}>Só beep (sem voz)</option>
+          </select>
+        </div>
+      </div>
+      <div id="corridaTimerBox" style="margin-top:10px;"></div>
+    </div>
+    ${c.blocosFeitos ? `<p class="muted" style="margin-top:6px;">Último timer: ${c.blocosFeitos} bloco(s) de trote/caminhada concluídos.</p>` : ''}
+
+    <div class="exercise" style="margin-top:10px;">
+      <div class="ex-title"><span>📝 Registrar pós-treino</span></div>
+      <p class="muted" style="margin-top:4px;">Depois de terminar, confira no relógio/esteira e preencha aqui.</p>
+      <div class="row" style="margin-top:8px;">
+        <div><label>Tempo (min)</label><input type="number" value="${c.tempo||''}" oninput="setCorridaField('tempo',this.value)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Km — relógio</label><input type="number" step="0.01" value="${c.kmRelogio||''}" oninput="setCorridaField('kmRelogio',this.value)"></div>
+        <div><label>Km — esteira/bike/escada</label><input type="number" step="0.01" value="${c.kmMaquina||''}" oninput="setCorridaField('kmMaquina',this.value)"></div>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <div><label>Kcal — relógio</label><input type="number" value="${c.kcalRelogio||''}" oninput="setCorridaField('kcalRelogio',this.value)"></div>
+        <div><label>Kcal — esteira/bike/escada</label><input type="number" value="${c.kcalMaquina||''}" oninput="setCorridaField('kcalMaquina',this.value)"></div>
+      </div>
+    </div>
+    <button class="chip" style="margin-top:10px;" onclick="setWorkoutType(''); renderCardioTab();">Desmarcar cardio de hoje</button>`;
+  renderCorridaTimer();
+}
+
+/* ====================== TIMER INTERVALADO DE CORRIDA ====================== */
+function corridaConfig(){
+  if(!DATA.settings.corridaConfig) DATA.settings.corridaConfig = {};
+  const cfg = DATA.settings.corridaConfig;
+  const defaults = { aquecimento:300, aquecimentoVel:5.5, trote:45, troteVel:9, caminhada:90, caminhadaVel:5.5, blocos:6, desaceleracao:300, desaceleracaoVel:4, vozAtiva:'1' };
+  Object.keys(defaults).forEach(k=>{ if(cfg[k]===undefined) cfg[k]=defaults[k]; });
+  return cfg;
+}
+function setCorridaConfig(field, val){
+  const cfg = corridaConfig();
+  if(field==='vozAtiva'){ cfg.vozAtiva = val; }
+  else if(field==='aquecimentoVel' || field==='troteVel' || field==='caminhadaVel' || field==='desaceleracaoVel'){ cfg[field] = Math.max(0, parseFloat(val)||0); }
+  else { cfg[field] = Math.max(0, parseInt(val)||0); }
+  saveData();
+  if(corridaRun) renderCorridaTimer();
+}
+
+/* --- Beep e voz do treinador --- */
+let audioCtx = null;
+function beep(freq, duration){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.value = 0.18;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration/1000);
+  }catch(e){}
+}
+let cachedPtVoice = null;
+function pickPtVoice(){
+  if(!window.speechSynthesis) return null;
+  if(cachedPtVoice) return cachedPtVoice;
+  const voices = window.speechSynthesis.getVoices();
+  cachedPtVoice = voices.find(v=>v.lang==='pt-BR' && /Google|Luciana|Joana|Microsoft/i.test(v.name))
+    || voices.find(v=>v.lang==='pt-BR')
+    || voices.find(v=>v.lang && v.lang.startsWith('pt'))
+    || null;
+  return cachedPtVoice;
+}
+if(window.speechSynthesis) window.speechSynthesis.onvoiceschanged = ()=>{ cachedPtVoice=null; };
+function speak(text){
+  try{
+    const cfg = corridaConfig();
+    if(cfg.vozAtiva==='0') return;
+    if(!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickPtVoice();
+    if(v) u.voice = v;
+    u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function announceBlockStart(){
+  const total = corridaRun.blocosTarget;
+  const idx = corridaRun.blockIdx;
+  if(idx===total) speak('Último bloco! Dá tudo!');
+  else if(idx===Math.ceil(total/2)) speak('Metade feita! Segue firme!');
+  else if(idx===1) speak('Primeiro trote, vai!');
+  else speak(`Bloco ${idx} de ${total}.`);
+}
+
+let corridaRun = null;
+let corridaRunInterval = null;
+/* --- Manter tela acesa durante o treino (Wake Lock) --- */
+let wakeLock = null;
+async function requestWakeLock(){
+  try{
+    if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+  }catch(e){}
+}
+function releaseWakeLock(){
+  if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && corridaRun && corridaRun.running){
+    requestWakeLock();
+    corridaTick();
+  }
+});
+function startCorridaTimer(){
+  const cfg = corridaConfig();
+  corridaRun = { phase:'aquecimento', phaseTime:cfg.aquecimento, phaseTotal:cfg.aquecimento, blockIdx:0, blocosTarget:cfg.blocos, totalSec:0, running:true, lastTickAt:Date.now() };
+  if(corridaRunInterval) clearInterval(corridaRunInterval);
+  corridaRunInterval = setInterval(corridaTick, 1000);
+  requestWakeLock();
+  beep(880,150);
+  speak('Bora aquecer!');
+  renderCorridaTimer();
+}
+function corridaTick(){
+  if(!corridaRun) return;
+  const now = Date.now();
+  let elapsed = Math.round((now - (corridaRun.lastTickAt||now))/1000);
+  corridaRun.lastTickAt = now;
+  if(elapsed<1) elapsed = 1;
+  if(elapsed===1){
+    corridaRun.totalSec++;
+    corridaRun.phaseTime--;
+    if(corridaRun.phaseTime>=1 && corridaRun.phaseTime<=5 && corridaRun.phase!=='fim') beep(660,120);
+    if(corridaRun.phaseTime<=0) advanceCorridaPhase();
+  } else {
+    // ficou em segundo plano/tela bloqueada — recupera o tempo perdido sem repetir beeps a cada segundo
+    let remaining = elapsed;
+    while(remaining>0 && corridaRun && corridaRun.phase!=='fim'){
+      const step = Math.min(remaining, corridaRun.phaseTime);
+      corridaRun.totalSec += step;
+      corridaRun.phaseTime -= step;
+      remaining -= step;
+      if(corridaRun.phaseTime<=0) advanceCorridaPhase();
+    }
+  }
+  renderCorridaTimer();
+}
+function advanceCorridaPhase(){
+  const cfg = corridaConfig();
+  beep(880,150);
+  if(navigator.vibrate) navigator.vibrate(200);
+  if(corridaRun.phase==='aquecimento'){
+    corridaRun.phase='trote'; corridaRun.blockIdx=1; corridaRun.phaseTime=cfg.trote; corridaRun.phaseTotal=cfg.trote;
+    announceBlockStart();
+  } else if(corridaRun.phase==='trote'){
+    corridaRun.phase='caminhada'; corridaRun.phaseTime=cfg.caminhada; corridaRun.phaseTotal=cfg.caminhada;
+    speak('Caminhada, recupera o fôlego.');
+  } else if(corridaRun.phase==='caminhada'){
+    if(corridaRun.blockIdx>=corridaRun.blocosTarget){
+      corridaRun.phase='desaceleracao'; corridaRun.phaseTime=cfg.desaceleracao; corridaRun.phaseTotal=cfg.desaceleracao;
+      speak('Desacelerando, quase lá!');
+    } else {
+      corridaRun.blockIdx++; corridaRun.phase='trote'; corridaRun.phaseTime=cfg.trote; corridaRun.phaseTotal=cfg.trote;
+      announceBlockStart();
+    }
+  } else if(corridaRun.phase==='desaceleracao'){
+    finishCorridaTimer(); return;
+  }
+}
+function nextCorridaPhase(){
+  if(!corridaRun || corridaRun.phase==='fim') return;
+  advanceCorridaPhase();
+  renderCorridaTimer();
+}
+function prevCorridaPhase(){
+  if(!corridaRun || corridaRun.phase==='fim') return;
+  const cfg = corridaConfig();
+  if(corridaRun.phase==='trote'){
+    if(corridaRun.blockIdx<=1){ corridaRun.phase='aquecimento'; corridaRun.phaseTime=cfg.aquecimento; corridaRun.phaseTotal=cfg.aquecimento; }
+    else { corridaRun.blockIdx--; corridaRun.phase='caminhada'; corridaRun.phaseTime=cfg.caminhada; corridaRun.phaseTotal=cfg.caminhada; }
+  } else if(corridaRun.phase==='caminhada'){
+    corridaRun.phase='trote'; corridaRun.phaseTime=cfg.trote; corridaRun.phaseTotal=cfg.trote;
+  } else if(corridaRun.phase==='desaceleracao'){
+    corridaRun.phase='caminhada'; corridaRun.phaseTime=cfg.caminhada; corridaRun.phaseTotal=cfg.caminhada;
+  } else if(corridaRun.phase==='aquecimento'){
+    corridaRun.phaseTime = cfg.aquecimento;
+  }
+  renderCorridaTimer();
+}
+function adjustCorridaPhaseTime(delta){
+  if(!corridaRun) return;
+  corridaRun.phaseTime = Math.max(0, corridaRun.phaseTime+delta);
+  renderCorridaTimer();
+}
+function addCorridaBlock(){
+  if(!corridaRun) return;
+  corridaRun.blocosTarget++;
+  speak('Mais um bloco! Bora!');
+  renderCorridaTimer();
+}
+function removeCorridaBlock(){
+  if(!corridaRun) return;
+  corridaRun.blocosTarget = Math.max(corridaRun.blockIdx, corridaRun.blocosTarget-1);
+  renderCorridaTimer();
+}
+function pauseCorridaTimer(){
+  if(corridaRunInterval){ clearInterval(corridaRunInterval); corridaRunInterval=null; }
+  if(corridaRun) corridaRun.running=false;
+  releaseWakeLock();
+  renderCorridaTimer();
+}
+function resumeCorridaTimer(){
+  if(!corridaRun) return;
+  corridaRun.running=true;
+  corridaRun.lastTickAt = Date.now();
+  corridaRunInterval = setInterval(corridaTick, 1000);
+  requestWakeLock();
+  renderCorridaTimer();
+}
+function resetCorridaTimer(){
+  if(corridaRunInterval) clearInterval(corridaRunInterval);
+  corridaRunInterval=null; corridaRun=null;
+  releaseWakeLock();
+  renderCorridaTimer();
+}
+function finishCorridaTimer(){
+  if(corridaRunInterval) clearInterval(corridaRunInterval);
+  corridaRunInterval=null;
+  releaseWakeLock();
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,200]);
+  beep(660,150); setTimeout(()=>beep(880,150),180); setTimeout(()=>beep(1100,250),360);
+  speak('Treino concluído! Mandou bem!');
+  const log = getLog();
+  log.corrida = log.corrida || {};
+  log.corrida.modo = 'Intervalado';
+  log.corrida.tempo = Math.round(corridaRun.totalSec/60);
+  log.corrida.blocosFeitos = corridaRun.blockIdx;
+  saveData();
+  corridaRun.phase = 'fim';
+  renderCardioTab();
+  renderTreinoResumoHoje();
+}
+function renderCorridaTimer(){
+  const box = document.getElementById('corridaTimerBox');
+  if(!box) return;
+  if(!corridaRun){
+    box.innerHTML = `<button class="chip primary" onclick="startCorridaTimer()">▶ Iniciar treino intervalado</button>`;
+    return;
+  }
+  const cfg = corridaConfig();
+  const mm = String(Math.floor(Math.max(0,corridaRun.phaseTime)/60)).padStart(2,'0');
+  const ss = String(Math.max(0,corridaRun.phaseTime)%60).padStart(2,'0');
+  const totalMin = String(Math.floor(corridaRun.totalSec/60)).padStart(2,'0');
+  const totalSecRest = String(corridaRun.totalSec%60).padStart(2,'0');
+  let phaseLabel, phaseClass='', vel=0;
+  if(corridaRun.phase==='aquecimento'){ phaseLabel='🔥 Aquecimento'; phaseClass='aquecimento'; vel=cfg.aquecimentoVel; }
+  else if(corridaRun.phase==='trote'){ phaseLabel=`🏃 Trote (bloco ${corridaRun.blockIdx}/${corridaRun.blocosTarget})`; phaseClass='trote'; vel=cfg.troteVel; }
+  else if(corridaRun.phase==='caminhada'){ phaseLabel=`🚶 Caminhada (bloco ${corridaRun.blockIdx}/${corridaRun.blocosTarget})`; phaseClass='caminhada'; vel=cfg.caminhadaVel; }
+  else if(corridaRun.phase==='desaceleracao'){ phaseLabel='🧊 Desaceleração'; phaseClass='desaceleracao'; vel=cfg.desaceleracaoVel; }
+  else { phaseLabel='Treino concluído! 🎉'; phaseClass='fim'; }
+  const pct = corridaRun.phaseTotal>0 ? Math.min(100, Math.round((1-corridaRun.phaseTime/corridaRun.phaseTotal)*100)) : 0;
+  box.innerHTML = `<div class="corrida-timer ${phaseClass}">
+    <div class="ct-phase">${phaseLabel}</div>
+    ${corridaRun.phase!=='fim' ? `<div class="ct-time">${mm}:${ss}</div><div class="ct-vel">🚀 ${vel} km/h</div>
+      <div class="ct-phasebar"><div class="ct-phasebar-fill" style="width:${pct}%"></div></div>` : ''}
+    <div class="ct-total muted">Total do treino: ${totalMin}:${totalSecRest}</div>
+    <div class="rest-actions" style="margin-top:8px; justify-content:center; flex-wrap:wrap;">
+      ${corridaRun.phase==='fim' ? `<button onclick="resetCorridaTimer()">Novo treino</button>` : `
+        <button onclick="prevCorridaPhase()">⏮ Etapa anterior</button>
+        <button onclick="nextCorridaPhase()">⏭ Próxima etapa</button>`}
+    </div>
+    ${corridaRun.phase!=='fim' ? `<div class="rest-actions" style="margin-top:6px; justify-content:center;">
+      ${corridaRun.running ? `<button onclick="pauseCorridaTimer()">⏸ Pausar</button>` : `<button onclick="resumeCorridaTimer()">▶ Retomar</button>`}
+    </div>` : ''}
+    ${corridaRun.phase!=='fim' ? `<div class="rest-actions" style="margin-top:6px; justify-content:center; flex-wrap:wrap;">
+      <button onclick="adjustCorridaPhaseTime(15)">+15s nesta etapa</button>
+      <button onclick="adjustCorridaPhaseTime(-15)">-15s nesta etapa</button>
+    </div>
+    <div class="rest-actions" style="margin-top:6px; justify-content:center;">
+      <button onclick="addCorridaBlock()">+1 bloco</button>
+      <button onclick="removeCorridaBlock()">-1 bloco</button>
+    </div>
+    <div class="rest-actions" style="margin-top:6px; justify-content:center;">
+      <button onclick="finishCorridaTimer()">🏁 Concluir treino agora</button>
+      <button onclick="resetCorridaTimer()">Cancelar</button>
+    </div>` : ''}
+  </div>`;
+}
+
+/* ====================== HOJE: RESUMO DO TREINO (consolidado da aba Treino) ====================== */
+function renderTreinoResumoHoje(){
+  const el = document.getElementById('treinoResumoHoje');
+  if(!el) return;
+  const log = getLog();
+  const type = log.workoutType;
+  if(!type){
+    el.innerHTML = `<p class="muted">Nenhum treino registrado ainda hoje.</p>`;
+    return;
+  }
+  if(type==='treinoA' || type==='treinoB' || type==='treinoC' || type==='treinoD'){
+    const label = workoutTypeLabel(type);
+    const { totalSets, doneSets, totalKg } = treinoSessionStats(type, log);
+    const kcalTxt = log.kcalTreino ? ` · 🔥 ${log.kcalTreino} kcal` : '';
+    const realizadoTxt = log.treinoFinalizado ? `<div class="ex-meta">🏋🏽‍♀️ Treino marcado como realizado</div>` : '';
+    el.innerHTML = `<div class="exercise"><div class="ex-title"><span>${label}</span><span class="muted">${doneSets}/${totalSets} séries</span></div>
+      <div class="ex-meta">Carga total registrada nas séries feitas: ${totalKg.toFixed(0)} kg somados${kcalTxt}</div>${realizadoTxt}</div>`;
+  } else if(type==='descanso'){
+    el.innerHTML = `<p class="muted">Dia de descanso 🙂</p>`;
+  }
+}
+
+/* ====================== HOJE: REFEIÇÕES ====================== */
+function renderJejum(){
+  const log = getLog();
+  let h='';
+  PLAN.jejum.forEach(opt=>{
+    const sel = log.jejum===opt.id;
+    h += `<button class="opt ${sel?'selected':''}" onclick="setJejum('${opt.id}')">${opt.nome}</button>`;
+  });
+  const cur = PLAN.jejum.find(o=>o.id===log.jejum);
+  if(cur && cur.horas>0){
+    h += `<div class="row" style="margin-top:8px;">
+      <div><label>Horário que termina o jejum</label><input type="time" value="${log.jejumFim||''}" onchange="setJejumFim(this.value)"></div>
+    </div>`;
+    if(log.jejumFim){
+      const [hh,mm] = log.jejumFim.split(':').map(Number);
+      let startMin = (hh*60+mm) - cur.horas*60;
+      if(startMin<0) startMin+=24*60;
+      const sh = String(Math.floor(startMin/60)).padStart(2,'0');
+      const sm = String(startMin%60).padStart(2,'0');
+      h += `<div class="muted" style="margin-top:6px; font-size:12px;">Início estimado: ${sh}:${sm} · término: ${log.jejumFim}</div>`;
+    }
+  }
+  document.getElementById('jejumArea').innerHTML = h;
+}
+function setJejum(id){
+  const log = getLog();
+  log.jejum = (log.jejum===id) ? '' : id;
+  saveData(); renderJejum();
+}
+function setJejumFim(v){
+  const log = getLog();
+  log.jejumFim = v;
+  saveData(); renderJejum();
+}
+function renderSuplementos(){
+  const log = getLog();
+  log.suplementos = log.suplementos || {};
+  let h='';
+  PLAN.suplementos.forEach(s=>{
+    const sel = !!log.suplementos[s.id];
+    h += `<button class="opt ${sel?'selected':''}" onclick="toggleSuplemento('${s.id}')">${sel?'✅':'⬜'} ${s.nome}</button>`;
+  });
+  document.getElementById('suplArea').innerHTML = h;
+}
+function toggleSuplemento(id){
+  const log = getLog();
+  log.suplementos = log.suplementos || {};
+  log.suplementos[id] = !log.suplementos[id];
+  saveData(); renderSuplementos();
+}
+
+const MEAL_ORDER = ['Café da manhã','Lanche da manhã','Almoço','Lanche da tarde','Jantar','Ceia (opcional)'];
+let openSlotEdits = {};
+
+function allFoods(){
+  return PLAN.alimentosBase.concat(DATA.foods);
+}
+function renderFoodDatalist(){
+  document.getElementById('foodList').innerHTML = allFoods().map(f=>`<option value="${f.nome}">`).join('');
+}
+function slotMacros(opt, gramas){
+  if(!opt.food){
+    return { kcal: opt.kcal||0, prot: opt.prot||0, carb: opt.carb||0, gord: opt.gord||0 };
+  }
+  const food = allFoods().find(f=>f.nome===opt.food);
+  if(!food) return {kcal:0,prot:0,carb:0,gord:0};
+  const fator = gramas/100;
+  return {
+    kcal: Math.round(food.kcal*fator),
+    prot: Math.round(food.prot*fator*10)/10,
+    carb: Math.round(food.carb*fator*10)/10,
+    gord: Math.round(food.gord*fator*10)/10
+  };
+}
+function computeMealSlotsTotal(meal, log){
+  const totals = {kcal:0,prot:0,carb:0,gord:0};
+  if(!PLAN.cardapioSlots[meal] || !log.cardapioSel || !log.cardapioSel[meal]) return totals;
+  PLAN.cardapioSlots[meal].forEach(slot=>{
+    const sel = log.cardapioSel[meal][slot.id];
+    if(!sel) return;
+    const opt = slot.options[sel.optIdx];
+    if(!opt || sel.pesoLivre) return;
+    const m = slotMacros(opt, sel.gramas);
+    totals.kcal+=m.kcal; totals.prot+=m.prot; totals.carb+=m.carb; totals.gord+=m.gord;
+  });
+  return totals;
+}
+function renderMealSlots(meal){
+  const log = getLog();
+  log.cardapioSel = log.cardapioSel || {};
+  log.cardapioSel[meal] = log.cardapioSel[meal] || {};
+  let h='', totalKcal=0, totalProt=0, totalCarb=0, totalGord=0;
+  PLAN.cardapioSlots[meal].forEach(slot=>{
+    let sel = log.cardapioSel[meal][slot.id];
+    if(!sel){ sel = { optIdx:0, gramas: slot.options[0].gramas, pesoLivre:false }; log.cardapioSel[meal][slot.id] = sel; }
+    const opt = slot.options[sel.optIdx];
+    const macros = sel.pesoLivre ? {kcal:0,prot:0,carb:0,gord:0} : slotMacros(opt, sel.gramas);
+    totalKcal+=macros.kcal; totalProt+=macros.prot; totalCarb+=macros.carb; totalGord+=macros.gord;
+    const editId = `slotEdit-${meal}-${slot.id}`.replace(/[^a-zA-Z0-9]/g,'_');
+    const open = !!openSlotEdits[editId];
+    h += `<div class="slot">
+      <div class="slot-row">
+        <div class="slot-info"><strong>${slot.nome}:</strong> ${opt.nome}${opt.food ? ` — ${sel.pesoLivre?'porção livre':sel.gramas+'g'}` : ''}
+          ${!sel.pesoLivre ? `<div class="fi-macros">🔥 ${macros.kcal} kcal · Proteína ${macros.prot}g · Carboidrato ${macros.carb}g · Gordura ${macros.gord}g</div>` : ''}
+        </div>
+        <button onclick="toggleSlotEdit('${editId}')">✏️</button>
+      </div>
+      <div class="slot-edit" id="${editId}" style="display:${open?'block':'none'};">
+        <div class="btn-row" style="margin-top:0;">
+          ${slot.options.map((o,i)=>`<button class="chip small ${i===sel.optIdx?'primary':''}" onclick="setSlotOption('${meal}','${slot.id}',${i})">${o.nome}</button>`).join('')}
+        </div>
+        ${opt.food ? `<div class="row" style="margin-top:8px; align-items:flex-end;">
+          <div><label>Gramas</label><input type="number" value="${sel.gramas}" onchange="setSlotGramas('${meal}','${slot.id}', this.value)"></div>
+          <div style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="pesoLivre-${editId}" ${sel.pesoLivre?'checked':''} onchange="setSlotPesoLivre('${meal}','${slot.id}', this.checked)" style="width:auto;"><label style="margin:0;">Não pesei (porção livre)</label></div>
+        </div>` : ''}
+      </div>
+    </div>`;
+  });
+  return {html:h, kcal:totalKcal, prot:totalProt, carb:totalCarb, gord:totalGord};
+}
+function toggleSlotEdit(editId){
+  openSlotEdits[editId] = !openSlotEdits[editId];
+  renderMeals();
+}
+function setSlotOption(meal, slotId, idx){
+  const log = getLog();
+  const slot = PLAN.cardapioSlots[meal].find(s=>s.id===slotId);
+  log.cardapioSel[meal][slotId] = { optIdx: idx, gramas: slot.options[idx].gramas, pesoLivre:false };
+  saveData(); renderMeals();
+}
+function setSlotGramas(meal, slotId, val){
+  const log = getLog();
+  log.cardapioSel[meal][slotId].gramas = Math.max(0, parseFloat(val)||0);
+  saveData(); renderMeals();
+}
+function setSlotPesoLivre(meal, slotId, checked){
+  const log = getLog();
+  log.cardapioSel[meal][slotId].pesoLivre = checked;
+  saveData(); renderMeals();
+}
+function renderMeals(){
+  const log = getLog();
+  log.meals = log.meals || {};
+  log.mealsExtra = log.mealsExtra || {};
+  let h='';
+  let totalKcal=0, totalProt=0, totalCarb=0, totalGord=0;
+  MEAL_ORDER.forEach(meal=>{
+    h += `<div class="meal"><div class="meal-title">${meal}</div>`;
+    let mealKcal=0, mealProt=0, mealCarb=0, mealGord=0;
+
+    const r = renderMealSlots(meal);
+    h += r.html;
+    mealKcal+=r.kcal; mealProt+=r.prot; mealCarb+=r.carb; mealGord+=r.gord;
+
+    const items = log.meals[meal+'_items'] || [];
+    if(items.length){
+      h += `<div style="margin-top:8px;">`;
+      items.forEach((it,idx)=>{
+        mealKcal+=it.kcal; mealProt+=it.prot; mealCarb+=it.carb; mealGord+=it.gord;
+        h += `<div class="food-item"><div class="fi-info">${it.nome} — ${it.gramas}g<div class="fi-macros">${it.kcal} kcal · Proteína ${it.prot}g · Carboidrato ${it.carb}g · Gordura ${it.gord}g</div></div><button class="fi-del" onclick="removeFoodItem('${meal}', ${idx})">✕</button></div>`;
+      });
+      h += `</div>`;
+    }
+
+    h += `<div class="add-food-row">
+      <div style="flex:2;"><input type="text" list="foodList" id="foodInput-${meal}" placeholder="Buscar alimento..."></div>
+      <div style="flex:1;"><input type="number" id="gramasInput-${meal}" placeholder="g"></div>
+      <button onclick="addFoodItem('${meal.replace(/'/g,"\\'")}')">+</button>
+    </div>`;
+
+    const extra = log.mealsExtra[meal] || 0;
+    mealKcal += extra;
+    h += `<div class="row" style="margin-top:6px; align-items:center;">
+      <div style="flex:2;"><label style="margin:0;">Calorias extras (fora do cardápio)</label></div>
+      <div style="flex:1;"><input type="number" value="${extra||''}" placeholder="0" onchange="setMealExtra('${meal.replace(/'/g,"\\'")}', this.value)"></div>
+    </div>`;
+
+    h += `<div class="meal-total">🔥 <strong>${Math.round(mealKcal)} kcal</strong><br>Proteína ${mealProt.toFixed(1)}g · Carboidrato ${mealCarb.toFixed(1)}g · Gordura ${mealGord.toFixed(1)}g</div>`;
+
+    totalKcal+=mealKcal; totalProt+=mealProt; totalCarb+=mealCarb; totalGord+=mealGord;
+    h += `</div>`;
+  });
+  document.getElementById('mealsArea').innerHTML = h;
+
+  const pct = Math.round(totalKcal / PLAN.metas.kcal * 100);
+  const diff = Math.round(totalKcal - PLAN.metas.kcal);
+  let statusClass = 'ok', statusText = `Faltam ${Math.abs(diff)} kcal para a meta`;
+  if(diff > 0){ statusClass = 'over'; statusText = `${diff} kcal acima da meta`; }
+  else if(diff === 0){ statusText = 'Meta batida em cheio!'; }
+  document.getElementById('mealsTotal').innerHTML = `
+    <div class="daily-total ${statusClass}">
+      <div class="dt-kcal">🔥 ${Math.round(totalKcal)} <span class="dt-meta">/ ${PLAN.metas.kcal} kcal</span></div>
+      <div class="dt-bar"><div class="dt-bar-fill" style="width:${Math.min(100,pct)}%"></div></div>
+      <div class="dt-status">${statusText}</div>
+      <div class="dt-macros">Proteína ${totalProt.toFixed(1)}g <span class="muted">(meta ~${PLAN.metas.prot}g)</span> · Carboidrato ${totalCarb.toFixed(1)}g · Gordura ${totalGord.toFixed(1)}g</div>
+    </div>`;
+}
+function setMealExtra(meal, val){
+  const log = getLog();
+  log.mealsExtra = log.mealsExtra || {};
+  log.mealsExtra[meal] = Math.max(0, parseFloat(val)||0);
+  saveData(); renderMeals();
+}
+function addFoodItem(meal){
+  const nomeInput = document.getElementById(`foodInput-${meal}`);
+  const gramasInput = document.getElementById(`gramasInput-${meal}`);
+  const nome = nomeInput.value.trim();
+  const gramas = parseFloat(gramasInput.value);
+  if(!nome || !gramas){ return; }
+  const food = allFoods().find(f=>f.nome.toLowerCase()===nome.toLowerCase());
+  if(!food){ alert('Alimento não encontrado. Cadastre em "Meus Alimentos" (aba Dieta) ou escolha um da lista.'); return; }
+  const fator = gramas/100;
+  const log = getLog();
+  log.meals = log.meals || {};
+  log.meals[meal+'_items'] = log.meals[meal+'_items'] || [];
+  log.meals[meal+'_items'].push({
+    nome: food.nome, gramas,
+    kcal: Math.round(food.kcal*fator),
+    prot: Math.round(food.prot*fator*10)/10,
+    carb: Math.round(food.carb*fator*10)/10,
+    gord: Math.round(food.gord*fator*10)/10
+  });
+  saveData();
+  nomeInput.value=''; gramasInput.value='';
+  renderMeals();
+}
+function removeFoodItem(meal, idx){
+  const log = getLog();
+  log.meals[meal+'_items'].splice(idx,1);
+  saveData(); renderMeals();
+}
+
+/* ====================== MEUS ALIMENTOS ====================== */
+function addCustomFood(){
+  const nome = document.getElementById('foodNome').value.trim();
+  const kcal = parseFloat(document.getElementById('foodKcal').value);
+  const prot = parseFloat(document.getElementById('foodProt').value) || 0;
+  const carb = parseFloat(document.getElementById('foodCarb').value) || 0;
+  const gord = parseFloat(document.getElementById('foodGord').value) || 0;
+  if(!nome || isNaN(kcal)){ alert('Preencha pelo menos o nome e o kcal/100g.'); return; }
+  DATA.foods.push({ id: Date.now().toString(), nome, kcal, prot, carb, gord });
+  saveData();
+  ['foodNome','foodKcal','foodProt','foodCarb','foodGord'].forEach(id=>document.getElementById(id).value='');
+  renderCustomFoods(); renderFoodDatalist();
+}
+function deleteCustomFood(id){
+  DATA.foods = DATA.foods.filter(f=>f.id!==id);
+  saveData(); renderCustomFoods(); renderFoodDatalist();
+}
+function renderCustomFoods(){
+  const el = document.getElementById('customFoodsList');
+  if(!DATA.foods.length){ el.innerHTML = '<p class="muted">Nenhum alimento cadastrado ainda.</p>'; return; }
+  el.innerHTML = DATA.foods.map(f=>`
+    <div class="food-card"><div class="fc-row"><strong>${f.nome}</strong><button class="fi-del" onclick="deleteCustomFood('${f.id}')">✕</button></div>
+    <div class="fc-macros">${f.kcal} kcal · Proteína ${f.prot}g · Carboidrato ${f.carb}g · Gordura ${f.gord}g (por 100g)</div></div>`).join('');
+}
+function setNotes(v){
+  const log = getLog();
+  log.notes = v;
+  saveData();
+}
+function renderNotes(){
+  document.getElementById('notesInput').value = getLog().notes || '';
+}
+
+/* ====================== TAB TREINO (referência) ====================== */
+function renderPlanRef(){
+  const hojeDia = new Date().getDay();
+  document.getElementById('planGrade').innerHTML = PLAN.grade.map((g,i)=>`
+    <div class="exercise ${i===hojeDia?'selected':''}"><div class="ex-title"><span>${g.dia}${i===hojeDia?' (hoje)':''}</span></div><div class="ex-meta">${g.desc}</div></div>`).join('');
+
+  const renderTreinoList = (list)=> list.map(ex=>`
+    <div class="exercise">
+      <div class="ex-title"><span>${ex.nome}</span><span class="muted">${ex.series}x${ex.reps}</span></div>
+      ${ex.obs?`<div class="ex-obs">⚠️ ${ex.obs}</div>`:''}
+      ${ex.alternativas && ex.alternativas.length?`<div class="ex-meta">Alternativas: ${ex.alternativas.join(', ')}</div>`:''}
+    </div>`).join('');
+  document.getElementById('planTreinoA').innerHTML = renderTreinoList(PLAN.treinoA);
+  document.getElementById('planTreinoB').innerHTML = renderTreinoList(PLAN.treinoB);
+  document.getElementById('planTreinoC').innerHTML = renderTreinoList(PLAN.treinoC);
+  document.getElementById('planTreinoD').innerHTML = renderTreinoList(PLAN.treinoD);
+}
+
+/* ====================== TAB DIETA (referência) ====================== */
+const MEAL_ICONS = {
+  'Café da manhã':'🌅',
+  'Lanche da manhã':'🍎',
+  'Almoço':'🍽️',
+  'Lanche da tarde':'☕',
+  'Jantar':'🌙',
+  'Ceia (opcional)':'🌃'
+};
+function renderCardapioRef(){
+  let h='';
+  MEAL_ORDER.forEach(meal=>{
+    h += `<div style="margin-bottom:16px;">
+      <h3 style="margin-bottom:8px;">${MEAL_ICONS[meal]||''} ${meal}</h3>`;
+    PLAN.cardapioSlots[meal].forEach(slot=>{
+      h += `<div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:.03em; margin:8px 0 6px;">${slot.nome}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">`;
+      slot.options.forEach(o=>{
+        const m = slotMacros(o, o.gramas);
+        const gramaTxt = o.food ? `${o.gramas}g` : '';
+        h += `<div class="food-card" style="flex:1; min-width:150px; margin-bottom:0;">
+          <div class="fc-row"><strong style="font-size:13px;">${o.nome}</strong></div>
+          ${gramaTxt ? `<div class="muted" style="font-size:11px; margin-top:2px;">${gramaTxt}</div>` : ''}
+          <div class="fc-macros" style="margin-top:6px; line-height:1.5;">🔥 <strong style="color:var(--text);">${m.kcal} kcal</strong><br>
+            Proteína ${m.prot}g · Carboidrato ${m.carb}g · Gordura ${m.gord}g</div>
+        </div>`;
+      });
+      h += `</div>`;
+    });
+    h += `</div>`;
+  });
+  h += `<p class="muted" style="margin-top:8px;">Meta diária: ~${PLAN.metas.kcal} kcal · ~${PLAN.metas.prot}g proteína. Escolha uma opção por refeição — o app soma o total automaticamente na aba Hoje.</p>`;
+  document.getElementById('cardapioRef').innerHTML = h;
+}
+
+/* ====================== PAINEL ====================== */
+function allDatesSorted(){
+  return Object.keys(DATA.logs).sort();
+}
+
+function renderBadges(){
+  const dates = allDatesSorted();
+  // streak de água
+  let waterStreak=0, trainStreak=0;
+  for(let i=dates.length-1;i>=0;i--){
+    const log = DATA.logs[dates[i]];
+    if(log.water >= PLAN.metas.agua) waterStreak++; else break;
+  }
+  for(let i=dates.length-1;i>=0;i--){
+    const log = DATA.logs[dates[i]];
+    if(log.workoutType && log.workoutType!=='descanso') trainStreak++; else break;
+  }
+  let lossBadge=null;
+  const weighed = dates.filter(d=>DATA.logs[d].weight!=null);
+  if(weighed.length && DATA.settings.pesoInicial!=null){
+    const last = DATA.logs[weighed[weighed.length-1]].weight;
+    const diff = DATA.settings.pesoInicial - last;
+    if(diff>=1) lossBadge = `🏆 -${diff.toFixed(1)}kg desde o início`;
+  }
+  let html = '';
+  html += `<span class="badge ${waterStreak>0?'on':''}">💧 Streak água: ${waterStreak} dia(s)</span>`;
+  html += `<span class="badge ${trainStreak>0?'on':''}">🔥 Streak treino: ${trainStreak} dia(s)</span>`;
+  if(lossBadge) html += `<span class="badge on">${lossBadge}</span>`;
+  document.getElementById('badges').innerHTML = html;
+}
+
+let chartPeso, chartAgua, chartCargas, chartSono, chartCardioEvol;
+let compModo = 'semana';
+
+function renderChartPeso(){
+  const dates = allDatesSorted().filter(d=>DATA.logs[d].weight!=null);
+  const labels = dates.map(d=>d.slice(5));
+  const values = dates.map(d=>DATA.logs[d].weight);
+  if(chartPeso) chartPeso.destroy();
+  chartPeso = new Chart(document.getElementById('chartPeso'), {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Peso (kg)', data:values, borderColor:'#4ade80', backgroundColor:'rgba(74,222,128,.15)', tension:.3, fill:true},
+    ]},
+    options:{ scales:{ y:{ suggestedMin: DATA.settings.pesoMeta!=null?DATA.settings.pesoMeta-2:undefined, suggestedMax: DATA.settings.pesoInicial!=null?DATA.settings.pesoInicial+2:undefined, ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} }, x:{ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'}} }, plugins:{legend:{labels:{color:'#eef1f5'}}} }
+  });
+  const reco = document.getElementById('pesoReco');
+  if(values.length>=2){
+    const diff = values[values.length-1] - values[0];
+    reco.textContent = diff<0 ? `Tendência de queda: ${Math.abs(diff).toFixed(1)}kg desde o primeiro registro. Continue assim.` : `Peso estável/subindo no período — vale revisar o cardápio com o nutri-dieta.`;
+  } else {
+    reco.textContent = 'Registre seu peso periodicamente (semanal é suficiente) pra ver a curva aqui.';
+  }
+}
+
+function renderChartAgua(){
+  const dates = allDatesSorted().slice(-7);
+  const labels = dates.map(d=>d.slice(5));
+  const values = dates.map(d=>DATA.logs[d].water/1000);
+  if(chartAgua) chartAgua.destroy();
+  chartAgua = new Chart(document.getElementById('chartAgua'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Água (L)', data:values, backgroundColor:'#38bdf8'},
+    ]},
+    options:{ scales:{ y:{ suggestedMax: (PLAN.metas.agua/1000)+0.5, ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} }, x:{ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'}} }, plugins:{legend:{labels:{color:'#eef1f5'}}} }
+  });
+}
+
+function renderChartSono(){
+  const dates = allDatesSorted().slice(-7);
+  const labels = dates.map(d=>d.slice(5));
+  const values = dates.map(d=>{
+    const s = DATA.logs[d].sono;
+    const h = s ? sonoHoras(s.dormiu, s.acordou) : null;
+    return h!=null ? Math.round(h*10)/10 : 0;
+  });
+  const colors = dates.map(d=>{
+    const q = DATA.logs[d].sono && DATA.logs[d].sono.qualidade;
+    if(q==='boa') return '#4ade80';
+    if(q==='regular') return '#fbbf24';
+    if(q==='ruim') return '#f87171';
+    return '#8b5cf6';
+  });
+  if(chartSono) chartSono.destroy();
+  chartSono = new Chart(document.getElementById('chartSono'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Horas de sono', data:values, backgroundColor:colors},
+    ]},
+    options:{ scales:{ y:{ suggestedMax:9, ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} }, x:{ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'}} }, plugins:{legend:{labels:{color:'#eef1f5'}}} }
+  });
+}
+
+function renderChartCardioEvol(){
+  const el = document.getElementById('chartCardioEvol');
+  if(!el) return;
+  const weeksBack = 8;
+  const labels = [], kms = [], kcals = [];
+  for(let w=weeksBack-1; w>=0; w--){
+    const stats = cardioWeekStats(w);
+    const dates = weekDatesRange(w);
+    labels.push(dates[0].slice(5));
+    kms.push(Math.round(stats.km*10)/10);
+    kcals.push(Math.round(stats.kcal));
+  }
+  if(chartCardioEvol) chartCardioEvol.destroy();
+  chartCardioEvol = new Chart(el, {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'Km/semana', data:kms, borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,.15)', tension:.3, fill:true, yAxisID:'y' },
+      { label:'Kcal/semana', data:kcals, borderColor:'#fbbf24', backgroundColor:'rgba(251,191,36,.1)', tension:.3, fill:true, yAxisID:'y1' }
+    ]},
+    options:{
+      scales:{
+        y:{ position:'left', ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} },
+        y1:{ position:'right', ticks:{color:'#9aa3b2'}, grid:{drawOnChartArea:false} },
+        x:{ ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} }
+      },
+      plugins:{ legend:{ labels:{color:'#eef1f5'} } }
+    }
+  });
+}
+function fillExerciseSelect(){
+  const sel = document.getElementById('exSelect');
+  const all = PLAN.treinoA.concat(PLAN.treinoB, PLAN.treinoC, PLAN.treinoD).filter(e=>e.campos!=='pranchaglu' && e.campos!=='check');
+  let h = all.map(e=>`<option value="${e.id}">${e.nome}</option>`).join('');
+  const extraNames = new Set();
+  Object.values(DATA.logs).forEach(log=>{
+    (log.extraExercises||[]).forEach(ex=>{ if(ex.sets.some(s=>s.peso)) extraNames.add(ex.nome); });
+  });
+  if(extraNames.size){
+    h += [...extraNames].map(n=>`<option value="extra::${n}">➕ ${n}</option>`).join('');
+  }
+  sel.innerHTML = h;
+}
+
+function renderChartCargas(){
+  const exId = document.getElementById('exSelect').value;
+  let dates, getMax;
+  if(exId.startsWith('extra::')){
+    const nome = exId.slice(7);
+    dates = allDatesSorted().filter(d=> (DATA.logs[d].extraExercises||[]).some(ex=>ex.nome===nome && ex.sets.some(s=>s.peso)));
+    getMax = d=>{
+      const ex = DATA.logs[d].extraExercises.find(ex=>ex.nome===nome);
+      const sets = ex.sets.filter(s=>s.peso);
+      return Math.max(...sets.map(s=>parseFloat(s.peso)||0));
+    };
+  } else {
+    dates = allDatesSorted().filter(d=> DATA.logs[d].exercises && DATA.logs[d].exercises[exId] && DATA.logs[d].exercises[exId].sets.some(s=>s.peso));
+    getMax = d=>{
+      const sets = DATA.logs[d].exercises[exId].sets.filter(s=>s.peso);
+      return Math.max(...sets.map(s=>parseFloat(s.peso)||0));
+    };
+  }
+  const labels = dates.map(d=>d.slice(5));
+  const values = dates.map(getMax);
+  if(chartCargas) chartCargas.destroy();
+  chartCargas = new Chart(document.getElementById('chartCargas'), {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Carga máxima (kg)', data:values, borderColor:'#fbbf24', backgroundColor:'rgba(251,191,36,.15)', tension:.3, fill:true},
+    ]},
+    options:{ scales:{ y:{ ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'} }, x:{ticks:{color:'#9aa3b2'}, grid:{color:'#2b2f3a'}} }, plugins:{legend:{labels:{color:'#eef1f5'}}} }
+  });
+}
+
+function renderCorridaHist(){
+  const histEl = document.getElementById('corridaHist');
+  if(!histEl) return;
+  const dates = allDatesSorted().filter(d=>DATA.logs[d].workoutType==='corrida' && DATA.logs[d].corrida && (DATA.logs[d].corrida.modo || DATA.logs[d].corrida.equipamento));
+  if(!dates.length){ histEl.textContent='Sem registros de cardio ainda.'; return; }
+  let h = '<table style="width:100%; font-size:12px; border-collapse:collapse;">';
+  h += '<tr style="color:var(--muted);"><td>Data</td><td>Equip.</td><td>Modo</td><td>Tempo</td><td>Km</td><td>Kcal</td></tr>';
+  dates.slice(-10).forEach(d=>{
+    const c = DATA.logs[d].corrida;
+    const km = c.kmRelogio || c.kmMaquina || '-';
+    const kcal = c.kcalRelogio || c.kcalMaquina || '-';
+    h += `<tr><td>${d.slice(5)}</td><td>${c.equipamento||'-'}</td><td>${c.modo||'-'}</td><td>${c.tempo||'-'} min</td><td>${km}</td><td>${kcal}</td></tr>`;
+  });
+  h += '</table>';
+  histEl.innerHTML = h;
+}
+
+function renderFreqGrid(){
+  const grid = document.getElementById('freqGrid');
+  let h='';
+  for(let i=13;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const log = DATA.logs[key];
+    let color = '#2b2f3a';
+    if(log && log.workoutType && log.workoutType!=='descanso') color = '#4ade80';
+    else if(log && log.workoutType==='descanso') color = '#fbbf24';
+    h += `<div style="aspect-ratio:1; border-radius:6px; background:${color}; display:flex; align-items:center; justify-content:center; font-size:10px; color:#0f1115;">${d.getDate()}</div>`;
+  }
+  grid.innerHTML = h;
+}
+
+function renderPainel(){
+  renderSettings();
+  renderBackupReminder();
+  renderBadges();
+  renderComparador();
+  renderChartPeso();
+  renderChartAgua();
+  renderChartSono();
+  fillExerciseSelect();
+  renderChartCargas();
+  renderCorridaHist();
+  renderTreinoHistorico();
+  renderFreqGrid();
+}
+let treinoHistDetalheAberto = null;
+function renderTreinoHistorico(){
+  const el = document.getElementById('treinoHistorico');
+  if(!el) return;
+  const dates = allDatesSorted().filter(d=>{
+    const t = DATA.logs[d].workoutType;
+    return t && t!=='descanso';
+  }).slice(-20).reverse();
+  if(!dates.length){ el.innerHTML = 'Sem treinos registrados ainda.'; return; }
+  let h = '<table style="width:100%; font-size:12px; border-collapse:collapse;"><tr style="color:var(--muted); text-align:left;"><th>Data</th><th>Treino</th><th>Detalhe</th><th>Kcal</th></tr>';
+  dates.forEach(d=>{
+    const log = DATA.logs[d];
+    const type = log.workoutType;
+    let detalhe='-', kcal='-';
+    if(type==='corrida'){
+      const c = log.corrida||{};
+      detalhe = `${c.equipamento||'-'} · ${c.modo||'-'} · ${c.tempo||0}min`;
+      kcal = c.kcalRelogio || c.kcalMaquina || '-';
+    } else if(type==='treinoA' || type==='treinoB' || type==='treinoC' || type==='treinoD'){
+      const stats = treinoSessionStats(type, log);
+      detalhe = `${stats.doneSets}/${stats.totalSets} séries · ${stats.totalKg.toFixed(0)}kg`;
+      kcal = log.kcalTreino || '-';
+    } else if(type==='treinoCasa'){
+      const list = PLAN.treinoCasa; let done=0;
+      list.forEach((ex,i)=>{ const s=(log.treinoCasa||{})['casa'+i]; if(s && s.sets[0] && s.sets[0].done) done++; });
+      detalhe = `${done}/${list.length} feitos`;
+      kcal = log.kcalTreino || '-';
+    }
+    h += `<tr style="border-top:1px solid var(--border); cursor:pointer;" onclick="toggleTreinoHistDetalhe('${d}')"><td>${d.slice(5)}</td><td>${workoutTypeLabel(type)}</td><td>${detalhe}</td><td>${kcal}</td></tr>`;
+    if(treinoHistDetalheAberto===d){
+      h += `<tr><td colspan="4" style="padding:0;">${treinoHistDetalheHtml(d, log)}</td></tr>`;
+    }
+  });
+  h += '</table>';
+  el.innerHTML = h;
+}
+function toggleTreinoHistDetalhe(d){
+  treinoHistDetalheAberto = (treinoHistDetalheAberto===d) ? null : d;
+  renderTreinoHistorico();
+}
+function treinoHistDetalheHtml(d, log){
+  const type = log.workoutType;
+  let inner = '';
+  if(type==='treinoA' || type==='treinoB' || type==='treinoC' || type==='treinoD'){
+    const list = PLAN[type];
+    inner = list.map(ex=>{
+      const data = (log.exercises||{})[ex.id];
+      if(!data) return `<div class="ex-meta">${ex.nome} — não registrado</div>`;
+      if(data.skip) return `<div class="ex-meta">⏭ ${data.sub||ex.nome} — pulado</div>`;
+      const sets = (data.sets||[]).slice(0, ex.series).map((s,i)=>{
+        if(!s) return `Série ${i+1}: —`;
+        if(ex.campos==='pranchaglu') return `Série ${i+1}: ${s.tempo||0}s prancha + ${s.gluReps||0} glúteo ${s.done?'✓':''}`;
+        if(ex.campos==='check') return `${s.done?'✓ feito':'não feito'}`;
+        return `Série ${i+1}: ${s.peso||0}kg x ${s.reps||0} ${s.done?'✓':''}`;
+      }).join(' · ');
+      return `<div class="ex-meta"><strong style="color:var(--text);">${data.sub||ex.nome}</strong><br>${sets}</div>`;
+    }).join('<hr style="border-color:var(--border); margin:6px 0;">');
+    const extras = log.extraExercises||[];
+    if(extras.length){
+      inner += '<hr style="border-color:var(--border); margin:6px 0;">' + extras.map(ex=>{
+        const sets = ex.sets.map((s,i)=>`Série ${i+1}: ${s.peso||0}kg x ${s.reps||0} ${s.done?'✓':''}`).join(' · ');
+        return `<div class="ex-meta"><strong style="color:var(--text);">➕ ${ex.nome}</strong><br>${sets}</div>`;
+      }).join('<hr style="border-color:var(--border); margin:6px 0;">');
+    }
+  } else if(type==='treinoCasa'){
+    inner = PLAN.treinoCasa.map((ex,i)=>{
+      const data = (log.treinoCasa||{})['casa'+i];
+      const done = data && data.sets[0] && data.sets[0].done;
+      const skip = data && data.skip;
+      return `<div class="ex-meta">${skip?'⏭':(done?'✓':'—')} ${ex.nome}</div>`;
+    }).join('');
+  } else if(type==='corrida'){
+    const c = log.corrida||{};
+    inner = `<div class="ex-meta">Equipamento: ${c.equipamento||'-'}<br>Modo: ${c.modo||'-'}<br>Tempo: ${c.tempo||0} min<br>Inclinação: ${c.inclinacao||0}%<br>Km — relógio: ${c.kmRelogio||'-'} · esteira/bike/escada: ${c.kmMaquina||'-'}<br>Kcal — relógio: ${c.kcalRelogio||'-'} · esteira/bike/escada: ${c.kcalMaquina||'-'}${c.blocosFeitos?'<br>Blocos de trote/caminhada concluídos: '+c.blocosFeitos:''}</div>`;
+  }
+  return `<div class="exercise" style="margin:6px 0 10px;">${inner||'<div class="ex-meta">Sem detalhes registrados.</div>'}</div>`;
+}
+
+/* ====================== COMPARADOR SEMANA/MES ====================== */
+function dailyKcalTotal(log){
+  let total=0, has=false;
+  MEAL_ORDER.forEach(meal=>{
+    const r = computeMealSlotsTotal(meal, log);
+    if(r.kcal>0){ total+=r.kcal; has=true; }
+    const items = log.meals && log.meals[meal+'_items'];
+    if(items && items.length){ items.forEach(it=>total+=it.kcal); has=true; }
+    const extra = log.mealsExtra && log.mealsExtra[meal];
+    if(extra){ total+=extra; has=true; }
+  });
+  if(log.kcal!=null){ total+=log.kcal; has=true; }
+  return has ? total : null;
+}
+function computeStats(dates){
+  let waterSum=0, waterCount=0, sonoSum=0, sonoCount=0, kcalSum=0, kcalCount=0, treinos=0;
+  let pesoFirst=null, pesoLast=null;
+  dates.forEach(dk=>{
+    const log = DATA.logs[dk];
+    if(!log) return;
+    if(log.water){ waterSum+=log.water; waterCount++; }
+    if(log.sono){
+      const h = sonoHoras(log.sono.dormiu, log.sono.acordou);
+      if(h!=null){ sonoSum+=h; sonoCount++; }
+    }
+    const kc = dailyKcalTotal(log);
+    if(kc!=null){ kcalSum+=kc; kcalCount++; }
+    if(log.workoutType && log.workoutType!=='descanso') treinos++;
+    if(log.weight!=null){ if(pesoFirst==null) pesoFirst=log.weight; pesoLast=log.weight; }
+  });
+  return {
+    aguaMedia: waterCount? waterSum/waterCount/1000 : null,
+    sonoMedia: sonoCount? sonoSum/sonoCount : null,
+    kcalMedia: kcalCount? kcalSum/kcalCount : null,
+    treinos,
+    pesoVar: (pesoFirst!=null && pesoLast!=null) ? pesoLast-pesoFirst : null
+  };
+}
+function setCompModo(modo){
+  compModo = modo;
+  renderComparador();
+}
+function renderComparador(){
+  document.getElementById('compBtnSemana').classList.toggle('primary', compModo==='semana');
+  document.getElementById('compBtnMes').classList.toggle('primary', compModo==='mes');
+  const hoje = new Date();
+  let atualDates=[], anteriorDates=[], labelAtual, labelAnterior;
+  if(compModo==='semana'){
+    for(let i=6;i>=0;i--){ const d=new Date(hoje); d.setDate(d.getDate()-i); atualDates.push(todayKeyOf(d)); }
+    for(let i=13;i>=7;i--){ const d=new Date(hoje); d.setDate(d.getDate()-i); anteriorDates.push(todayKeyOf(d)); }
+    labelAtual='Últimos 7 dias'; labelAnterior='7 dias anteriores';
+  } else {
+    const y=hoje.getFullYear(), m=hoje.getMonth();
+    for(let d=1; d<=hoje.getDate(); d++){ atualDates.push(todayKeyOf(new Date(y,m,d))); }
+    const py = m===0? y-1 : y, pm = m===0? 11 : m-1;
+    const daysInPrev = new Date(py,pm+1,0).getDate();
+    for(let d=1; d<=daysInPrev; d++){ anteriorDates.push(todayKeyOf(new Date(py,pm,d))); }
+    labelAtual='Mês atual'; labelAnterior='Mês anterior';
+  }
+  const atual = computeStats(atualDates);
+  const anterior = computeStats(anteriorDates);
+  const fmt = (v,dec,suf)=> v!=null ? v.toFixed(dec)+suf : '-';
+  const fmtVar = v => v!=null ? (v>0?'+':'')+v.toFixed(1)+'kg' : '-';
+  let h = `<table style="width:100%; font-size:13px; border-collapse:collapse;">`;
+  h += `<tr style="color:var(--muted);"><td></td><td>${labelAtual}</td><td>${labelAnterior}</td></tr>`;
+  h += `<tr><td>💧 Água média</td><td>${fmt(atual.aguaMedia,2,'L')}</td><td>${fmt(anterior.aguaMedia,2,'L')}</td></tr>`;
+  h += `<tr><td>😴 Sono médio</td><td>${fmt(atual.sonoMedia,1,'h')}</td><td>${fmt(anterior.sonoMedia,1,'h')}</td></tr>`;
+  h += `<tr><td>🍽️ Kcal média</td><td>${atual.kcalMedia!=null?Math.round(atual.kcalMedia):'-'}</td><td>${anterior.kcalMedia!=null?Math.round(anterior.kcalMedia):'-'}</td></tr>`;
+  h += `<tr><td>🏋️ Dias treinados</td><td>${atual.treinos}</td><td>${anterior.treinos}</td></tr>`;
+  h += `<tr><td>⚖️ Variação de peso</td><td>${fmtVar(atual.pesoVar)}</td><td>${fmtVar(anterior.pesoVar)}</td></tr>`;
+  h += `</table>`;
+  document.getElementById('comparador').innerHTML = h;
+}
+
+/* ====================== EXPORT / IMPORT ====================== */
+function exportData(){
+  const blob = new Blob([JSON.stringify(DATA,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'saude-italo-'+todayKey()+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  localStorage.setItem('saudeJessica_lastExportAt', Date.now());
+  renderBackupReminder();
+}
+function renderBackupReminder(){
+  const el = document.getElementById('backupReminder');
+  if(!el) return;
+  const last = parseFloat(localStorage.getItem('saudeJessica_lastExportAt'));
+  const days = last ? Math.floor((Date.now()-last)/86400000) : null;
+  if(days==null){
+    el.innerHTML = `⚠️ Você nunca exportou um backup ainda. O navegador pode limpar os dados salvos sem aviso — exporte agora pra não correr risco.`;
+    el.style.display = 'block';
+  } else if(days>=7){
+    el.innerHTML = `⚠️ Já fazem ${days} dias desde o último backup exportado. Exporte de novo pra não correr risco de perder dados.`;
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      DATA = JSON.parse(e.target.result);
+      saveData();
+      initToday();
+      renderPainel();
+      alert('Dados importados!');
+    }catch(err){ alert('Erro ao importar: '+err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* ====================== INIT ====================== */
+function initToday(){
+  document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long' });
+  const grade = PLAN.grade[new Date().getDay()];
+  const sugEl = document.getElementById('treinoSugerido');
+  if(sugEl) sugEl.textContent = `Sugestão de hoje (${grade.dia}): ${grade.desc}`;
+  renderAgua();
+  renderPeso();
+  renderSono();
+  renderWorkoutArea();
+  renderTreinoResumoHoje();
+  renderCardioTab();
+  renderJejum();
+  renderSuplementos();
+  renderFoodDatalist();
+  renderCustomFoods();
+  renderMeals();
+  renderNotes();
+  const metaEl = document.getElementById('metaPesoStat');
+  if(metaEl) metaEl.textContent = DATA.settings.pesoMeta!=null ? DATA.settings.pesoMeta+'kg' : '-';
+}
+
+renderPlanRef();
+renderCardapioRef();
+fillExerciseSelect();
+initToday();
+restoreLastTab();
+</script>
+</body>
+</html>
